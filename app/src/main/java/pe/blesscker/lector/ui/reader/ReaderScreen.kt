@@ -1,5 +1,8 @@
 package pe.blesscker.lector.ui.reader
 
+import pe.blesscker.lector.ui.reading.ReadingModeScreen
+import pe.blesscker.lector.ui.reading.VoiceScreen
+
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -62,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -74,6 +78,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -144,6 +149,10 @@ fun ReaderScreen(
         },
     )
     var signing by rememberSaveable { mutableStateOf(false) }
+    var reading by rememberSaveable { mutableStateOf(false) }
+    /** Página desde la que empieza la voz; null = pantalla de voz cerrada. */
+    var listenFrom by rememberSaveable { mutableStateOf<Int?>(null) }
+    val voiceState by context.appContainer.readAloud.state.collectAsState()
     val signVm: SignViewModel = viewModel(
         key = "sign-$uri",
         factory = viewModelFactory {
@@ -264,6 +273,18 @@ fun ReaderScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(LectorIcons.More, "Más opciones", tint = c.text) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Modo lectura") },
+                                leadingIcon = { Icon(LectorIcons.Book, null) },
+                                onClick = { menu = false; reading = true },
+                                modifier = Modifier.testTag("open_reading"),
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Leer en voz alta") },
+                                leadingIcon = { Icon(LectorIcons.Listen, null) },
+                                onClick = { menu = false; listenFrom = currentPage },
+                                modifier = Modifier.testTag("open_voice"),
+                            )
                             DropdownMenuItem(
                                 text = { Text("Ir a página") },
                                 leadingIcon = { Icon(LectorIcons.GoTo, null) },
@@ -405,6 +426,56 @@ fun ReaderScreen(
                     }
                 }
             }
+            val listening = voiceState.active && voiceState.uri == uri
+            if (listening && listenFrom == null && !reading && !fullscreen) {
+                VoicePill(
+                    playing = voiceState.playing,
+                    page = voiceState.utterance?.page,
+                    onToggle = context.appContainer.readAloud::toggle,
+                    onOpen = { listenFrom = voiceState.utterance?.page ?: currentPage },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .padding(bottom = with(density) { padBottom.toDp() } + 10.dp),
+                )
+            }
+            if (reading) {
+                ReadingModeScreen(
+                    uri = uri,
+                    password = vm.password,
+                    startPage = currentPage,
+                    onListen = { page -> listenFrom = page },
+                    onClose = { page -> reading = false; if (page != currentPage) controller.goToPage(page) },
+                )
+            }
+            listenFrom?.let { from ->
+                VoiceScreen(uri = uri, title = title, password = vm.password, startPage = from, onClose = { listenFrom = null })
+            }
+        }
+    }
+}
+
+/** Barrita sobre el lector mientras sigue la lectura en voz alta con la pantalla de voz cerrada. */
+@Composable
+private fun VoicePill(playing: Boolean, page: Int?, onToggle: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LectorTheme.colors
+    Row(
+        modifier
+            .shadow(6.dp, RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .background(c.surface)
+            .clickable(onClick = onOpen)
+            .padding(start = 16.dp, end = 4.dp)
+            .height(48.dp)
+            .testTag("voice_pill"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(LectorIcons.Listen, null, tint = c.accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            (if (playing) "Leyendo" else "En pausa") + (page?.let { " · pág. ${it + 1}" } ?: ""),
+            color = c.text, fontSize = 14.sp,
+        )
+        IconButton(onClick = onToggle) {
+            Icon(if (playing) LectorIcons.Pause else LectorIcons.Play, if (playing) "Pausar" else "Seguir", tint = c.text)
         }
     }
 }

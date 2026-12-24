@@ -38,6 +38,10 @@ class AppContainer(context: Context) {
     /** Imágenes que esperan abrirse en el lienzo (de Herramientas, del visor o del escáner). */
     val canvasInbox = pe.blesscker.lector.ui.canvas.CanvasInbox()
     val scanProcessor = pe.blesscker.lector.core.scan.ScanProcessor(context)
+    val readingPrefs = pe.blesscker.lector.data.ReadingPrefs(context)
+    val pdfText = pe.blesscker.lector.core.pdf.pdfbox.PdfBoxText(context)
+    /** Sesión de lectura en voz alta (una a la vez), compartida por la pantalla y la notificación. */
+    val readAloud = pe.blesscker.lector.core.voice.ReadAloud(context, pdfText, readingPrefs)
 }
 
 class LectorApp : Application() {

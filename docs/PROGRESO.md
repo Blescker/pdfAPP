@@ -320,3 +320,50 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - La detección necesita contraste entre la hoja y el fondo (hoja blanca sobre mesa clara funciona peor: ajusta las esquinas a mano).
 - Si Android cierra la app en segundo plano mientras armas el lienzo o escaneas, se pierde lo que no guardaste.
 - Las imágenes del lienzo se guardan como JPEG (las transparencias quedan sobre blanco).
+
+## v0.9: Fase 9, Modo lectura y Voz (2026-12-24)
+
+### Qué quedó
+**Modo lectura** (lector → ⋮ → Modo lectura).
+- PdfBox saca el texto de cada página (PDFTextStripper) y se muestra corrido, acomodado a la pantalla.
+  Se unen las líneas cortadas, se quita el guion de corte ("sen-/sor" → "sensor"), se detectan títulos y se descartan números de página.
+- Empieza en la página que estabas viendo y sigue cargando hacia adelante y hacia atrás. Cada página lleva su separador "Página N".
+- Panel "Aa": tamaño (12–28), letra Serif/Sans, interlínea 1,4 / 1,7 / 2,0, fondo Blanco / Sepia / Negro
+  (tocar el elegido vuelve al del tema). Se recuerda (DataStore).
+- Página sin texto → "Esta página no tiene texto (es una imagen o un escaneo)." PDF sin nada de texto → aviso claro.
+- Al volver, el lector salta a la página que estabas leyendo. El altavoz arriba abre "Escuchar desde aquí".
+
+**Leer en voz alta** (⋮ → Leer en voz alta, o el altavoz del modo lectura).
+- TextToSpeech con las voces instaladas en el teléfono (las de red se excluyen: nada de internet). Prefiere español.
+- La página se ve como una hoja con el texto: la frase actual resaltada y la palabra actual subrayada en el color de acento;
+  se desplaza sola. Tocar un párrafo salta a esa frase.
+- Frase anterior / pausa / siguiente, "Frase n de m", velocidad (0,75× a 2×), elegir voz, "Apagar en" 15/30/45/60 min.
+- **Servicio en primer plano** (mediaPlayback) con notificación: anterior, pausa, siguiente, detener. Sigue con la pantalla
+  apagada y con la app en segundo plano. Se pausa si se desconectan los audífonos o entra una llamada (foco de audio).
+- Al salir de la pantalla de voz queda una píldora "Leyendo · pág. N" sobre el lector para pausar o volver.
+- Permisos nuevos: **POST_NOTIFICATIONS** (se pide al empezar a leer, Android 13+), **FOREGROUND_SERVICE** y
+  **FOREGROUND_SERVICE_MEDIA_PLAYBACK**. Nada más.
+
+### Pruebas
+- Nuevas: armado de párrafos (marcas falsas de PdfBox a media frase, guiones, títulos, números de página),
+  corte en frases (abreviaturas "Dr.", iniciales, decimales, comillas, puntos suspensivos, frases largas), plan de lectura por página,
+  etiquetas de velocidad y minutos; extracción real con PdfBox (Robolectric); UI de la pantalla de voz.
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK (157 pruebas, lint 0 errores).
+  Manifest combinado: CAMERA, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS; sin INTERNET,
+  ACCESS_NETWORK_STATE ni almacenamiento.
+- En el emulador (release): modo lectura con sepia, voz avanzando frase a frase, con pantalla apagada pasó a la página 2,
+  píldora en el lector, "Detener" cierra el servicio y la notificación.
+
+### Cómo probarlo
+1. Abre un PDF con texto (no escaneado) → ⋮ → Modo lectura. Cambia tamaño, Sans, interlínea 2,0 y Sepia. Vuelve: queda en la página leída.
+2. ⋮ → Leer en voz alta → permite notificaciones. Mira el resaltado de frase y palabra. Siguiente/anterior, velocidad 1,5×.
+3. Apaga la pantalla: debe seguir leyendo. Usa los botones de la notificación. Desconecta audífonos: se pausa.
+4. "Apagar en 15 min" y deja que corra. Toca un párrafo lejano: salta ahí.
+
+### Límites conocidos
+- Los PDF escaneados o hechos de fotos no tienen texto: no se pueden leer ni en modo lectura ni en voz (no hay OCR).
+- La voz lee desde la página elegida hacia adelante.
+- Títulos y párrafos se adivinan por la forma del texto: en PDF con columnas o maquetación rara puede salir algún corte raro.
+- Hace falta un motor de voz instalado (Servicios de voz de Google, Samsung TTS, RHVoice…). Si no hay, la app lo dice.
+- No se usa WAKE_LOCK (no está en los permisos aceptados): el motor siempre tiene dos frases en cola para no cortarse con la
+  pantalla apagada. En algunos teléfonos con ahorro de batería agresivo conviene quitar la app de "optimizar batería".

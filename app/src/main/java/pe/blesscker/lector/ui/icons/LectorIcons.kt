@@ -104,4 +104,13 @@ object LectorIcons {
     val Export = icon("Export", "M12 3v12M7 8l5-5 5 5M5 15v5h14v-5")
     val Camera = icon("Camera", "M4 8h3l2-3h6l2 3h3v11H4z", "M12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0 -7z")
     val DragHandle = icon("DragHandle", "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01")
+
+    val Book = icon("Book", "M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0 -2 -2H3z", "M21 5h-6a3 3 0 0 0 -3 3v12a2 2 0 0 1 2 -2h7z")
+    val Listen = icon("Listen", "M11 5L6 9H3v6h3l5 4z", "M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13")
+    val TextSize = icon("TextSize", "M3 19l5-13 5 13M5 14h6M15 19l3-8 3 8M16 16.5h4")
+    val Play = icon("Play", "M7 5v14l12-7z", filled = true)
+    val Pause = icon("Pause", "M7 5h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1H7a1 1 0 0 1 -1 -1V6a1 1 0 0 1 1 -1z", "M15 5h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1V6a1 1 0 0 1 1 -1z", filled = true)
+    val PrevSentence = icon("PrevSentence", "M18 6v12l-9-6zM6 6h2v12H6z", filled = true)
+    val NextSentence = icon("NextSentence", "M6 6v12l9-6zM16 6h2v12h-2z", filled = true)
+    val Stop = icon("Stop", "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1H7a1 1 0 0 1 -1 -1V7a1 1 0 0 1 1 -1z", filled = true)
 }
