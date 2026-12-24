@@ -81,3 +81,9 @@ Pruebas: 33 unitarias/UI (nuevas: estructura del PDF generado y su tabla xref, t
 cuentan como zona visible). Manifest combinado: sin INTERNET.
 
 APK: `Lector-0.2.apk` en la raíz del proyecto (instala encima de la 0.1).
+
+## v0.3
+- Quitado el letrero flotante "1 / 2" (y su asa) que androidx.pdf dibuja sobre la página al desplazarse: tapaba texto.
+  El número queda solo en la barra inferior. Usa un ajuste que androidx.pdf marca como restringido, aislado en `PdfPages.kt`.
+- Imagen girada ya no se deforma: conserva su proporción y cabe entera entre las barras.
+APK: `Lector-0.3.apk`.

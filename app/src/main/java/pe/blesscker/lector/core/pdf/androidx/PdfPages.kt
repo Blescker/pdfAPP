@@ -175,6 +175,7 @@ fun PdfPages(
                 clipToPadding = false
                 // Una hoja más corta que la pantalla queda centrada, no pegada arriba.
                 verticalAlignment = PdfView.VERTICAL_ALIGNMENT_CENTER
+                hideFastScroller()
                 setPadding(sidePx, contentPaddingTopPx, sidePx, contentPaddingBottomPx)
                 appliedPadTop = contentPaddingTopPx
                 appliedPadBottom = contentPaddingBottomPx
@@ -319,4 +320,14 @@ private fun View.applyPageColor(color: PageColor) {
         // Capa por hardware con filtro de color: el PDF se pinta normal y la GPU lo recolorea.
         setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = ColorMatrixColorFilter(matrix) })
     }
+}
+
+/**
+ * Quita el letrero flotante "1 / 2" y su asa: tapaban el texto y el número ya está en la barra inferior.
+ * androidx.pdf 1.0.0-beta01 marca el enum como restringido aunque el setter es público; queda aislado
+ * aquí, detrás de PdfEngine. Si una versión nueva lo quita, el build falla y se ve enseguida.
+ */
+@android.annotation.SuppressLint("RestrictedApi")
+private fun PdfView.hideFastScroller() {
+    fastScrollVisibility = PdfView.FastScrollVisibility.ALWAYS_HIDE
 }
