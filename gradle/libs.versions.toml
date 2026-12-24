@@ -12,6 +12,10 @@ splashscreen = "1.2.0"
 coroutines = "1.10.2"
 # Jetpack PDF. Revisar https://developer.android.com/jetpack/androidx/releases/pdf
 pdf = "1.0.0-beta01"
+room = "2.8.4"
+# PdfBox-Android (Apache 2.0): índice del PDF ahora; editar en la Fase 5.
+pdfbox = "2.0.27.0"
+ksp = "2.3.16"
 junit = "4.13.2"
 robolectric = "4.16.1"
 androidxTest = "1.7.0"
@@ -25,6 +29,10 @@ androidx-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-co
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-navigation = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 androidx-datastore = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
 pdf-viewer = { module = "androidx.pdf:pdf-viewer", version.ref = "pdf" }
 pdf-document-service = { module = "androidx.pdf:pdf-document-service", version.ref = "pdf" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -43,4 +51,5 @@ androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "android
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

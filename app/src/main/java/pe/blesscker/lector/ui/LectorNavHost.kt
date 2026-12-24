@@ -1,9 +1,11 @@
 package pe.blesscker.lector.ui
 
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -12,67 +14,116 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import pe.blesscker.lector.appContainer
 import pe.blesscker.lector.core.files.DocumentKind
+import pe.blesscker.lector.ui.home.FolderScreen
 import pe.blesscker.lector.ui.home.HomeScreen
 import pe.blesscker.lector.ui.image.ImageViewerScreen
 import pe.blesscker.lector.ui.reader.ReaderScreen
+import pe.blesscker.lector.ui.settings.SettingsScreen
+import pe.blesscker.lector.ui.text.TextViewerScreen
 
 object Routes {
     const val HOME = "home"
     const val READER = "reader?uri={uri}"
     const val IMAGE = "image?uri={uri}"
+    const val TEXT = "text?uri={uri}"
+    const val FOLDER = "folder?tree={tree}&name={name}"
+    const val SETTINGS = "settings"
     fun reader(uri: Uri) = "reader?uri=" + Uri.encode(uri.toString())
     fun image(uri: Uri) = "image?uri=" + Uri.encode(uri.toString())
+    fun text(uri: Uri) = "text?uri=" + Uri.encode(uri.toString())
+    fun folder(tree: String, name: String) = "folder?tree=" + Uri.encode(tree) + "&name=" + Uri.encode(name)
 }
 
 @Composable
 fun LectorNavHost(incoming: Flow<Uri>) {
     val nav = rememberNavController()
     val context = LocalContext.current
-    val files = context.appContainer.files
+    val c = context.appContainer
+    val scope = rememberCoroutineScope()
 
-    // Abre un archivo según su tipo. Para los que vienen de "Abrir con" no hay permiso persistente:
-    // se lee mientras la app tenga la concesión temporal.
-    suspend fun open(uri: Uri, persist: Boolean) {
-        if (persist) files.persistReadPermission(uri)
-        val info = runCatching { files.describe(uri) }.getOrNull()
-        when (info?.kind) {
+    /**
+     * Abre un archivo según su tipo y lo anota en Recientes si se podrá volver a abrir después:
+     * con permiso persistente (selector de Android) o dentro de una carpeta elegida. Lo que llega por
+     * "Abrir con" desde otra app suele traer solo un permiso temporal: se lee, pero no se anota.
+     * Devuelve false si no se pudo leer.
+     */
+    suspend fun open(uri: Uri): Boolean {
+        val persisted = c.files.persistReadPermission(uri)
+        val info = runCatching { c.files.describe(uri) }.getOrNull() ?: return false
+        val keep = persisted || runCatching { DocumentsContract.isTreeUri(uri) }.getOrDefault(false)
+        if (keep && info.kind != DocumentKind.UNKNOWN) {
+            runCatching { c.library.recordOpened(info) }
+            if (info.kind == DocumentKind.IMAGE) scope.launch { c.library.ensureImageThumb(uri) }
+        }
+        when (info.kind) {
             DocumentKind.PDF -> nav.openSingle(Routes.reader(uri))
             DocumentKind.IMAGE -> nav.openSingle(Routes.image(uri))
-            else -> Toast.makeText(context, "Ese tipo de archivo aún no se puede abrir.", Toast.LENGTH_LONG).show()
+            DocumentKind.TEXT -> nav.openSingle(Routes.text(uri))
+            DocumentKind.UNKNOWN -> Toast.makeText(
+                context,
+                "Ese tipo de archivo no se puede abrir. Lector abre PDF, imágenes y TXT.",
+                Toast.LENGTH_LONG,
+            ).show()
         }
+        return true
     }
 
     LaunchedEffect(incoming) {
-        incoming.collect { open(it, persist = false) }
+        incoming.collect { uri ->
+            if (!open(uri)) Toast.makeText(context, "No se pudo leer el archivo.", Toast.LENGTH_LONG).show()
+        }
     }
+
+    val uriArg = listOf(navArgument("uri") { type = NavType.StringType })
 
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
-            HomeScreen(onOpen = { uri -> open(uri, persist = true) })
+            HomeScreen(
+                onOpen = ::open,
+                onOpenFolder = { nav.navigate(Routes.folder(it.treeUri, it.name)) { launchSingleTop = true } },
+                onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+            )
         }
         composable(
-            Routes.READER,
-            arguments = listOf(navArgument("uri") { type = NavType.StringType }),
+            Routes.FOLDER,
+            arguments = listOf(
+                navArgument("tree") { type = NavType.StringType },
+                navArgument("name") { type = NavType.StringType },
+            ),
         ) { entry ->
+            val tree = Uri.parse(entry.arguments?.getString("tree").orEmpty())
+            val name = entry.arguments?.getString("name").orEmpty()
+            FolderScreen(tree = tree, name = name, onBack = { nav.popBackStack() }, onOpen = ::open)
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.READER, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
             ReaderScreen(uri = uri, onBack = { nav.popBackStack() })
         }
-        composable(
-            Routes.IMAGE,
-            arguments = listOf(navArgument("uri") { type = NavType.StringType }),
-        ) { entry ->
+        composable(Routes.IMAGE, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
-            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenPdf = { nav.openSingle(Routes.reader(it)) })
+            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenPdf = { scope.launch { open(it) } })
+        }
+        composable(Routes.TEXT, arguments = uriArg) { entry ->
+            val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
+            TextViewerScreen(uri = uri, onBack = { nav.popBackStack() })
         }
     }
 }
 
-/** Abre un documento dejando solo el inicio detrás (no se apilan lectores). */
+/**
+ * Abre un visor dejando detrás solo el inicio, o la carpeta si se abrió desde una (así "atrás"
+ * vuelve a la carpeta). Los visores no se apilan.
+ */
 private fun NavHostController.openSingle(route: String) {
+    val fromFolder = currentDestination?.route == Routes.FOLDER
     navigate(route) {
-        popUpTo(Routes.HOME)
+        if (!fromFolder) popUpTo(Routes.HOME)
         launchSingleTop = true
     }
 }

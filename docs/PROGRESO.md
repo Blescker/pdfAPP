@@ -87,3 +87,63 @@ APK: `Lector-0.2.apk` en la raíz del proyecto (instala encima de la 0.1).
   El número queda solo en la barra inferior. Usa un ajuste que androidx.pdf marca como restringido, aislado en `PdfPages.kt`.
 - Imagen girada ya no se deforma: conserva su proporción y cabe entera entre las barras.
 APK: `Lector-0.3.apk`.
+
+## v0.4: Fases 2, 3 y 4 + arreglo del letrero "1 / 2" (2026-12-24)
+
+APK: `Lector-0.4.apk` en la raíz del proyecto (release, minificado, firmado con la clave de depuración). Se instala encima de la 0.3.
+
+### Arreglo del letrero flotante "1 / 2"
+En la 0.3 seguía saliendo. Ahora se apaga de tres maneras a la vez, por si el visor lo vuelve a crear:
+se oculta en cada dibujado, sus dibujos (barra y globo) son transparentes, y se desactiva su dibujado interno
+(un método interno de androidx.pdf, llamado por reflexión y protegido en `proguard-rules.pro`; comprobado en el `mapping.txt` del release).
+
+### Fase 2: Biblioteca
+- Inicio nuevo: buscador por nombre (sin importar tildes ni mayúsculas), pestañas **Recientes · Favoritos · Carpetas** y botón **Abrir** (PDF, imagen o TXT).
+- **Seguir leyendo**: tarjeta con el último PDF a medias y barra de progreso.
+- Cada fila: miniatura de la primera página (guardada en caché en disco, WEBP), páginas, tamaño y cuándo se abrió ("hoy", "ayer", "lunes", "12 mar").
+- Menú ⋮: favorito, compartir, quitar de recientes, información.
+- **Carpetas**: "Añadir carpeta" usa el selector del sistema (`ACTION_OPEN_DOCUMENT_TREE`), sin permiso de almacenamiento. Se navega por subcarpetas
+  y muestra solo PDF, imágenes y TXT. Atrás sube un nivel.
+- Todo en Room (`biblioteca.db`), dentro de la app. Si un archivo ya no se puede abrir (se borró o se movió), avisa y ofrece quitarlo.
+- Al quitar un archivo de la biblioteca se libera también el permiso de lectura que guardaba.
+
+### Fase 3: Navegar y buscar
+- Barra superior del lector: **Buscar**, **Marcador** (marca/desmarca la página actual) y ⋮.
+- Botón **Navegar** en la barra inferior (reemplaza a Miniaturas) con tres pestañas:
+  - **Marcadores**: lista con nombre editable y "pág. N"; borrar; "Marcar la página N".
+  - **Índice**: el índice del PDF con sus niveles; resalta la sección donde estás. Si no tiene: "Este PDF no tiene índice".
+  - **Miniaturas**: la cuadrícula de antes, con la página actual resaltada.
+- **Búsqueda**: contador "2 de 9", anterior/siguiente, las coincidencias marcadas en amarillo sobre la página (la actual en naranja),
+  "9 resultados en 5 páginas" → hoja con cada resultado ("pág. 35" y el fragmento con la palabra en negrita).
+  Si el PDF es un escaneo sin texto lo dice en vez de "0 resultados".
+
+### Fase 4: Ajustes, compartir, imprimir, otros archivos
+- **Ajustes** (ícono de engranaje en Inicio): tema de la app, color de la página, desplazamiento, mantener la pantalla encendida,
+  tarjeta "Lo que esta app nunca hace", "Borrar la lista de recientes" (pide confirmación; no toca tus archivos ni favoritos) y versión.
+- Lector ⋮ → **Compartir** e **Imprimir** (servicio de impresión de Android, con su vista previa; también "Guardar como PDF").
+- **TXT**: visor simple, texto seleccionable, A− / A+, compartir. Lee hasta 4 MB (avisa si el archivo es más grande); entiende UTF-8, UTF-16 y Windows-1252.
+  También aparece en "Abrir con".
+- Las imágenes ya se abrían desde la 0.1 (JPG, PNG, WEBP…).
+
+### Pruebas
+- 53 pruebas: formatos de la biblioteca (fechas, "2,1 MB", progreso, "Seguir leyendo", búsqueda sin tildes), fragmentos de búsqueda,
+  orden de carpetas, decodificación de TXT, lectura del índice con PdfBox (PDF generado con índice anidado) y UI de Inicio, barra del lector y Ajustes.
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK. Lint encontró un fallo real que ya está corregido: la miniatura WEBP se habría caído en Android 9–10.
+- Manifest combinado: sin INTERNET ni ACCESS_NETWORK_STATE; el único permiso es el interno `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (lo pone AndroidX, no es de red).
+
+### Cómo probarlo
+1. Instala `Lector-0.4.apk` encima de la anterior.
+2. Abre un PDF de varias páginas: **no debe aparecer el globo "1 / 2"** al deslizar.
+3. Lee hasta la mitad, vuelve a Inicio: debe salir "Seguir leyendo" con su barra y la miniatura.
+4. Inicio → Carpetas → "Añadir carpeta" → elige Descargas. Entra, abre un PDF desde ahí.
+5. En el lector: toca el marcador arriba, luego Navegar → Marcadores; cambia el nombre. Prueba Índice con un libro o manual que tenga índice.
+6. Buscar una palabra: el contador, las flechas, las marcas en la página y "Ver todos".
+7. Busca en un PDF escaneado (fotos): debe decir que no tiene texto.
+8. ⋮ → Imprimir → "Guardar como PDF" (prueba sin impresora). ⋮ → Compartir a WhatsApp.
+9. Ajustes: cambia tema, activa "Mantener la pantalla encendida" (la pantalla no debe apagarse mientras lees), borra recientes.
+10. Abre un .txt desde el botón Abrir y desde "Abrir con".
+
+### Límites conocidos
+- El APK pasó de 4.6 MB a ~11 MB por PdfBox (fuentes y tablas que necesitará en la Fase 5 para editar). Si molesta, en la Fase 5 se pueden quitar recursos que no usemos.
+- Lo que se toque en la búsqueda o el índice depende de androidx.pdf (beta) y de que el PDF tenga texto. No lo pude probar en un teléfono real.
+- La "hoja en blanco" para poner y escalar la imagen (Imagen a PDF) sigue en la Fase 8 (lienzo), como acordamos.

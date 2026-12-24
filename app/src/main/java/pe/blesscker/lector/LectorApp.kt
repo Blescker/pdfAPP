@@ -7,6 +7,9 @@ import pe.blesscker.lector.core.image.ImageToPdf
 import pe.blesscker.lector.core.pdf.PdfEngine
 import pe.blesscker.lector.core.pdf.androidx.AndroidxPdfEngine
 import pe.blesscker.lector.data.ReaderPrefs
+import pe.blesscker.lector.data.library.LibraryDb
+import pe.blesscker.lector.data.library.LibraryRepository
+import pe.blesscker.lector.core.files.FolderBrowser
 
 /** Inyección manual: un contenedor con las piezas compartidas de la app. */
 class AppContainer(context: Context) {
@@ -14,6 +17,9 @@ class AppContainer(context: Context) {
     val pdfEngine: PdfEngine = AndroidxPdfEngine(context)
     val readerPrefs = ReaderPrefs(context)
     val imageToPdf = ImageToPdf(context)
+    private val db = LibraryDb.create(context)
+    val library = LibraryRepository(context, db.dao())
+    val folders = FolderBrowser(context)
 }
 
 class LectorApp : Application() {

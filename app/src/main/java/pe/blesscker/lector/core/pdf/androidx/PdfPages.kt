@@ -2,7 +2,9 @@ package pe.blesscker.lector.core.pdf.androidx
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.drawable.ColorDrawable
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.SparseArray
@@ -21,7 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.doOnLayout
+import androidx.pdf.Highlight
 import androidx.pdf.PdfPoint
+import androidx.pdf.PdfRect
 import androidx.pdf.view.PdfView
 import pe.blesscker.lector.core.pdf.PageColor
 import pe.blesscker.lector.core.pdf.PageColorMatrices
@@ -54,6 +58,22 @@ internal class LectorPdfView(context: Context, onSingleTap: () -> Unit) : PdfVie
     var appliedPadTop = -1
     var appliedPadBottom = -1
 
+    /**
+     * androidx.pdf vuelve a "mostrar al desplazar" al engancharse a la ventana (initAccessibility) y crea un
+     * desplazador nuevo al cargar o cambiar de tamaño. Antes de cada dibujo se vuelve a ocultar si cambió.
+     */
+    private var hiddenScroller: Any? = null
+
+    @SuppressLint("RestrictedApi")
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val scroller = fastScroller
+        if (fastScrollVisibility != PdfView.FastScrollVisibility.ALWAYS_HIDE || scroller !== hiddenScroller) {
+            hideFastScroller()
+            hiddenScroller = scroller
+        }
+        super.onDraw(canvas)
+    }
+
     val visibleTop get() = paddingTop.toFloat()
     val visibleBottom get() = (height - paddingBottom).toFloat()
     val visibleCenterY get() = (visibleTop + visibleBottom) / 2f
@@ -76,6 +96,21 @@ class PdfPagesController internal constructor() {
         if (pageCount == 0) return
         v.scrollToPage(page.coerceIn(0, pageCount - 1))
     }
+
+    /** Lleva a un punto de la página (en puntos PDF), por ejemplo un resultado de búsqueda. */
+    fun goToPoint(page: Int, x: Float, y: Float) {
+        val v = view ?: return
+        if (page !in 0 until pageCount) return
+        v.scrollToPosition(PdfPoint(page, x, y))
+    }
+
+    /** Marca rectángulos sobre las páginas (resultados de búsqueda). Lista vacía = quitar marcas. */
+    fun setHighlights(marks: List<PageMark>) {
+        pendingMarks = marks
+        view?.applyMarks(marks)
+    }
+
+    internal var pendingMarks: List<PageMark> = emptyList()
 
     /** Posición actual para guardarla, o null si aún no hay nada en pantalla. */
     fun snapshot(): ReadingPosition? {
@@ -272,6 +307,7 @@ fun PdfPages(
                 }
 
                 pdfDocument = androidxDoc.document
+                if (controller.pendingMarks.isNotEmpty()) applyMarks(controller.pendingMarks)
                 doOnLayout {
                     val p = initialPosition
                     if (p != null && p.page < doc.pageCount && restoreWidthPt > 0) {
@@ -308,6 +344,17 @@ fun PdfPages(
     )
 }
 
+/** Un rectángulo marcado sobre una página, en puntos PDF. [current] = el resultado activo. */
+data class PageMark(val page: Int, val left: Float, val top: Float, val right: Float, val bottom: Float, val current: Boolean)
+
+private fun PdfView.applyMarks(marks: List<PageMark>) {
+    setHighlights(
+        marks.map {
+            Highlight(PdfRect(it.page, it.left, it.top, it.right, it.bottom), if (it.current) 0x80FF8A00.toInt() else 0x55FFD400)
+        },
+    )
+}
+
 private fun PdfView.scrollTo(p: ReadingPosition) {
     if (p.hasPoint) scrollToPosition(PdfPoint(p.page, p.x, p.y)) else scrollToPage(p.page)
 }
@@ -324,10 +371,21 @@ private fun View.applyPageColor(color: PageColor) {
 
 /**
  * Quita el letrero flotante "1 / 2" y su asa: tapaban el texto y el número ya está en la barra inferior.
- * androidx.pdf 1.0.0-beta01 marca el enum como restringido aunque el setter es público; queda aislado
- * aquí, detrás de PdfEngine. Si una versión nueva lo quita, el build falla y se ve enseguida.
+ * androidx.pdf 1.0.0-beta01 lo vuelve a encender solo (al engancharse a la ventana y al cargar), así que
+ * se apaga de tres formas que no dependen entre sí:
+ * 1. visibilidad ALWAYS_HIDE (se repite antes de cada dibujo, ver [LectorPdfView.onDraw]);
+ * 2. el asa y el fondo del letrero son transparentes;
+ * 3. se apaga el dibujo del desplazador (método interno, por reflexión; regla en proguard-rules.pro).
+ * Todo queda aislado aquí, detrás de PdfEngine.
  */
 @android.annotation.SuppressLint("RestrictedApi")
 private fun PdfView.hideFastScroller() {
     fastScrollVisibility = PdfView.FastScrollVisibility.ALWAYS_HIDE
+    fastScrollVerticalThumbDrawable = ColorDrawable(Color.TRANSPARENT)
+    fastScrollPageIndicatorBackgroundDrawable = ColorDrawable(Color.TRANSPARENT)
+    runCatching {
+        PdfView::class.java
+            .getMethod("setEnableDefaultFastScrollerRendering\$pdf_viewer", Boolean::class.javaPrimitiveType)
+            .invoke(this, false)
+    }
 }

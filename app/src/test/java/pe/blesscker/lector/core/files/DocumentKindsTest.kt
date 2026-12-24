@@ -12,6 +12,10 @@ class DocumentKindsTest {
         assertEquals(DocumentKind.UNKNOWN, DocumentKinds.detect(null, "notas.docx"))
         assertEquals(DocumentKind.UNKNOWN, DocumentKinds.detect(null, null))
     }
+    @Test fun text() {
+        assertEquals(DocumentKind.TEXT, DocumentKinds.detect("text/plain", "a.bin"))
+        assertEquals(DocumentKind.TEXT, DocumentKinds.detect(null, "LEEME.TXT"))
+    }
     @Test fun titles() {
         assertEquals("Manual", DocumentKinds.titleOf("Manual.pdf"))
         assertEquals("foto", DocumentKinds.titleOf("foto.png"))

@@ -25,16 +25,22 @@ interface PdfDoc : AutoCloseable {
     /** Renderiza la página completa a [widthPx] de ancho, manteniendo la proporción. */
     suspend fun renderThumbnail(page: Int, widthPx: Int): Bitmap
 
-    /** Busca [query] en todo el documento (vacío si el PDF es un escaneo sin texto). */
-    suspend fun search(query: String): List<SearchHit>
+    /** Busca [query] en todo el documento, en orden de página (vacío si el PDF es un escaneo sin texto). */
+    suspend fun search(query: String): List<SearchMatch>
 
-    /** Índice del documento (outline). Vacío si el PDF no tiene o el motor no lo expone. */
+    /** true si alguna de las primeras páginas tiene texto seleccionable (false = escaneo/fotos). */
+    suspend fun hasText(): Boolean
+
+    /** Índice del documento (outline). Vacío si el PDF no tiene. */
     suspend fun outline(): List<OutlineItem>
 }
 
 data class PageSize(val widthPt: Int, val heightPt: Int)
 
-data class SearchHit(val page: Int, val matchesOnPage: Int)
+/** Un resultado: dónde está (rectángulos en puntos PDF) y un trozo del texto alrededor. */
+data class SearchMatch(val page: Int, val rects: List<MatchRect>, val snippet: Snippet)
+
+data class MatchRect(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 data class OutlineItem(val title: String, val page: Int, val level: Int)
 

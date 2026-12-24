@@ -1,7 +1,7 @@
 package pe.blesscker.lector.core.files
 
 /** Qué visor abre cada archivo. */
-enum class DocumentKind { PDF, IMAGE, UNKNOWN }
+enum class DocumentKind { PDF, IMAGE, TEXT, UNKNOWN }
 
 object DocumentKinds {
     private val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif")
@@ -15,11 +15,13 @@ object DocumentKinds {
         when {
             mime == "application/pdf" || mime == "application/x-pdf" -> return DocumentKind.PDF
             mime != null && mime.startsWith("image/") -> return DocumentKind.IMAGE
+            mime == "text/plain" -> return DocumentKind.TEXT
         }
         val ext = displayName?.substringAfterLast('.', "")?.lowercase().orEmpty()
         return when {
             ext == "pdf" -> DocumentKind.PDF
             ext in imageExtensions -> DocumentKind.IMAGE
+            ext == "txt" -> DocumentKind.TEXT
             else -> DocumentKind.UNKNOWN
         }
     }

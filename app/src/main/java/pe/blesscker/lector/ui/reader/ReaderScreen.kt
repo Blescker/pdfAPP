@@ -81,7 +81,10 @@ import pe.blesscker.lector.appContainer
 import pe.blesscker.lector.core.pdf.PageColor
 import pe.blesscker.lector.core.pdf.ScrollMode
 import pe.blesscker.lector.core.pdf.ViewportMath
+import pe.blesscker.lector.core.pdf.androidx.PageMark
 import pe.blesscker.lector.core.pdf.androidx.PdfPages
+import pe.blesscker.lector.core.files.PdfPrinting
+import pe.blesscker.lector.core.files.ShareIntents
 import pe.blesscker.lector.core.pdf.androidx.rememberPdfPagesController
 import pe.blesscker.lector.ui.components.BottomAction
 import pe.blesscker.lector.ui.components.LectorTopBar
@@ -97,7 +100,7 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
         factory = viewModelFactory {
             initializer {
                 val c = context.appContainer
-                ReaderViewModel(uri, c.pdfEngine, c.files, c.readerPrefs)
+                ReaderViewModel(uri, c.pdfEngine, c.files, c.readerPrefs, c.library)
             }
         },
     )
@@ -108,15 +111,27 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
     val appTheme by vm.appTheme.collectAsState()
     val currentPage by vm.currentPage.collectAsState()
     val fullscreen by vm.fullscreen.collectAsState()
+    val bookmarks by vm.bookmarks.collectAsState()
+    val outline by vm.outline.collectAsState()
+    val search by vm.search.collectAsState()
+    val keepScreenOn by context.appContainer.readerPrefs.keepScreenOn.collectAsState(false)
     val c = LectorTheme.colors
     val density = LocalDensity.current
 
     var showGoTo by rememberSaveable { mutableStateOf(false) }
     var showAppearance by rememberSaveable { mutableStateOf(false) }
-    var showThumbs by rememberSaveable { mutableStateOf(false) }
+    var showNav by rememberSaveable { mutableStateOf<NavTab?>(null) }
+    var showResults by rememberSaveable { mutableStateOf(false) }
 
-    SystemBarsEffect(hidden = fullscreen && state is ReaderState.Ready && !showThumbs)
+    SystemBarsEffect(hidden = fullscreen && state is ReaderState.Ready && showNav == null && !search.open)
     BackHandler(enabled = fullscreen) { vm.exitFullscreen() }
+    BackHandler(enabled = search.open && !fullscreen) { vm.closeSearch() }
+
+    val view = LocalView.current
+    DisposableEffect(keepScreenOn) {
+        view.keepScreenOn = keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -126,6 +141,19 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
     }
 
     val controller = rememberPdfPagesController()
+
+    // Marcas de búsqueda sobre las páginas y salto al resultado activo.
+    LaunchedEffect(search.results, search.current) {
+        val marks = search.results.flatMapIndexed { i, m ->
+            m.rects.map { r -> PageMark(m.page, r.left, r.top, r.right, r.bottom, current = i == search.current) }
+        }
+        controller.setHighlights(marks)
+        search.currentMatch?.let { m ->
+            val r = m.rects.firstOrNull()
+            if (r != null) controller.goToPoint(m.page, (r.left - 24f).coerceAtLeast(0f), (r.top - 60f).coerceAtLeast(0f))
+            else controller.goToPage(m.page)
+        }
+    }
 
     // Espacio de las barras. Arranca con una estimación y se corrige al medirlas; no cambia al
     // ocultarlas (pantalla completa) para que la página no salte.
@@ -165,19 +193,40 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
 
         val ready = state as? ReaderState.Ready
         AnimatedVisibility(
-            visible = !fullscreen || ready == null,
+            visible = !fullscreen || ready == null || search.open,
             enter = fadeIn() + slideInVertically { -it },
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
             var menu by remember { mutableStateOf(false) }
-            LectorTopBar(
+            if (ready != null && search.open) {
+                SearchBar(
+                    state = search,
+                    onQuery = vm::search,
+                    onPrev = { vm.selectResult(search.current - 1) },
+                    onNext = { vm.selectResult(search.current + 1) },
+                    onShowResults = { showResults = true },
+                    onClose = vm::closeSearch,
+                    modifier = Modifier.onSizeChanged { if (it.height > 0 && topBarPx == 0) topBarPx = it.height },
+                )
+            } else LectorTopBar(
                 title = title,
                 subtitle = ready?.let { "${it.doc.pageCount} " + if (it.doc.pageCount == 1) "página" else "páginas" },
                 onBack = onBack,
                 modifier = Modifier.onSizeChanged { if (it.height > 0) topBarPx = it.height },
             ) {
                 if (ready != null) {
+                    val marked = bookmarks.any { it.page == currentPage }
+                    IconButton(onClick = vm::openSearch, modifier = Modifier.testTag("open_search")) {
+                        Icon(LectorIcons.Search, "Buscar", tint = c.text)
+                    }
+                    IconButton(onClick = { vm.toggleBookmark(currentPage) }, modifier = Modifier.testTag("toggle_bookmark")) {
+                        Icon(
+                            if (marked) LectorIcons.BookmarkFilled else LectorIcons.Bookmark,
+                            if (marked) "Quitar marcador de esta página" else "Marcar esta página",
+                            tint = if (marked) c.accent else c.text,
+                        )
+                    }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(LectorIcons.More, "Más opciones", tint = c.text) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -190,6 +239,16 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                                 text = { Text("Apariencia") },
                                 leadingIcon = { Icon(LectorIcons.Appearance, null) },
                                 onClick = { menu = false; showAppearance = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Compartir") },
+                                leadingIcon = { Icon(LectorIcons.Share, null) },
+                                onClick = { menu = false; ShareIntents.share(context, uri, "application/pdf", title) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Imprimir") },
+                                leadingIcon = { Icon(LectorIcons.Print, null) },
+                                onClick = { menu = false; PdfPrinting.print(context, uri, title) },
                             )
                         }
                     }
@@ -211,7 +270,7 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     pageColor = pageColor,
                     onSeek = controller::goToPage,
                     onCounterClick = { showGoTo = true },
-                    onThumbnails = { showThumbs = true },
+                    onNavigate = { showNav = NavTab.THUMBS },
                     onToggleMode = {
                         vm.setScrollMode(if (scrollMode == ScrollMode.CONTINUOUS) ScrollMode.PAGE else ScrollMode.CONTINUOUS)
                     },
@@ -239,19 +298,32 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     onDismiss = { showAppearance = false },
                 )
             }
-            if (showThumbs) {
+            if (showResults && search.results.isNotEmpty()) {
+                SearchResultsSheet(
+                    state = search,
+                    onPick = { vm.selectResult(it); showResults = false },
+                    onDismiss = { showResults = false },
+                )
+            }
+            showNav?.let { tab ->
                 val widthPx = with(density) { 132.dp.roundToPx() }
                 val cache = remember(ready) { vm.thumbnails(widthPx) }
-                if (cache != null) {
-                    ThumbnailsScreen(
-                        pageCount = ready.doc.pageCount,
-                        currentPage = currentPage,
-                        pageColor = pageColor,
-                        cache = cache,
-                        onPick = { controller.goToPage(it); showThumbs = false },
-                        onClose = { showThumbs = false },
-                    )
-                }
+                NavigateScreen(
+                    title = title,
+                    pageCount = ready.doc.pageCount,
+                    currentPage = currentPage,
+                    pageColor = pageColor,
+                    initialTab = tab,
+                    bookmarks = bookmarks,
+                    outline = outline,
+                    cache = cache,
+                    onLoadOutline = vm::loadOutline,
+                    onRenameBookmark = vm::renameBookmark,
+                    onDeleteBookmark = vm::deleteBookmark,
+                    onAddBookmark = { vm.toggleBookmark(currentPage) },
+                    onPick = { controller.goToPage(it); showNav = null },
+                    onClose = { showNav = null },
+                )
             }
         }
     }
@@ -293,7 +365,7 @@ val ScrollMode.label: String get() = when (this) {
     ScrollMode.PAGE -> "Por página"
 }
 
-/** Barra inferior del mockup: "34 / 120", deslizador y Miniaturas · Vista · Nocturno · Apariencia. */
+/** Barra inferior del mockup: "34 / 120", deslizador y Navegar · Vista · Nocturno · Apariencia. */
 @Composable
 fun PageBar(
     page: Int,
@@ -302,7 +374,7 @@ fun PageBar(
     pageColor: PageColor,
     onSeek: (Int) -> Unit,
     onCounterClick: () -> Unit,
-    onThumbnails: () -> Unit,
+    onNavigate: () -> Unit,
     onToggleMode: () -> Unit,
     onToggleNight: () -> Unit,
     onAppearance: () -> Unit,
@@ -350,7 +422,7 @@ fun PageBar(
                 }
             }
             Row(Modifier.fillMaxWidth()) {
-                BottomAction(LectorIcons.Grid, "Miniaturas", onThumbnails)
+                BottomAction(LectorIcons.Navigate, "Navegar", onNavigate)
                 BottomAction(
                     if (scrollMode == ScrollMode.CONTINUOUS) LectorIcons.Continuous else LectorIcons.SinglePage,
                     scrollMode.label, onToggleMode,

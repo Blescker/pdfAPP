@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -39,6 +40,10 @@ class ReaderPrefs(private val context: Context) {
         prefs[APP_THEME]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() } ?: AppTheme.SYSTEM
     }
 
+    val keepScreenOn: Flow<Boolean> = store.data.map { it[KEEP_SCREEN_ON] ?: false }
+
+    suspend fun setKeepScreenOn(on: Boolean) = store.edit { it[KEEP_SCREEN_ON] = on }
+
     suspend fun setAppTheme(theme: AppTheme) = store.edit { it[APP_THEME] = theme.name }
 
     suspend fun setPageColor(color: PageColor) = store.edit { it[PAGE_COLOR] = color.name }
@@ -57,6 +62,7 @@ class ReaderPrefs(private val context: Context) {
         private val PAGE_COLOR = stringPreferencesKey("page_color")
         private val SCROLL_MODE = stringPreferencesKey("scroll_mode")
         private val APP_THEME = stringPreferencesKey("app_theme")
+        private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
 
         fun documentKey(uri: String): String {
             val digest = MessageDigest.getInstance("SHA-256").digest(uri.toByteArray())

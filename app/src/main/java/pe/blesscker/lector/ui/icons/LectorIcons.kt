@@ -59,4 +59,26 @@ object LectorIcons {
     val Rotate = icon("Rotate", "M4 12a8 8 0 1 0 2.3 -5.7", "M4 4v4h4")
     val Fit = icon("Fit", "M4 9V5a1 1 0 0 1 1 -1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1 -1 1h-4M9 20H5a1 1 0 0 1 -1 -1v-4")
     val Alert = icon("Alert", "M12 3l9.5 17H2.5z", "M12 10v4M12 17.5v.01")
+    val Settings = icon(
+        "Settings",
+        "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0 -6z",
+        "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1 -2.8 2.8l-.1-.1a1.7 1.7 0 0 0 -1.8 -.3 1.7 1.7 0 0 0 -1 1.5V21a2 2 0 1 1 -4 0v-.1a1.7 1.7 0 0 0 -1.1 -1.5 1.7 1.7 0 0 0 -1.8 .3l-.1.1a2 2 0 1 1 -2.8 -2.8l.1-.1a1.7 1.7 0 0 0 .3 -1.8 1.7 1.7 0 0 0 -1.5 -1H3a2 2 0 1 1 0 -4h.1a1.7 1.7 0 0 0 1.5 -1.1 1.7 1.7 0 0 0 -.3 -1.8l-.1-.1a2 2 0 1 1 2.8 -2.8l.1.1a1.7 1.7 0 0 0 1.8 .3H9a1.7 1.7 0 0 0 1 -1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8 -.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 -.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0 -1.5 1z",
+    )
+    val Search = icon("Search", "M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0 -14z", "M20 20l-4 -4")
+    val Folder = icon("Folder", "M3 7a2 2 0 0 1 2 -2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2z")
+    val FolderPlus = icon("FolderPlus", "M3 7a2 2 0 0 1 2 -2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2z", "M12 10v6M9 13h6")
+    val Star = icon("Star", "M12 3.5l2.6 5.3 5.9 .9 -4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9 -.9z")
+    val StarFilled = icon("StarFilled", "M12 3.5l2.6 5.3 5.9 .9 -4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9 -.9z", filled = true)
+    val Plus = icon("Plus", "M12 5v14M5 12h14")
+    val Remove = icon("Remove", "M4 7h16", "M10 11v6M14 11v6", "M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2 -2l1 -12", "M9 7V4h6v3")
+    val Bookmark = icon("Bookmark", "M7 3h10a1 1 0 0 1 1 1v17l-6 -4 -6 4V4a1 1 0 0 1 1 -1z")
+    val BookmarkFilled = icon("BookmarkFilled", "M7 3h10a1 1 0 0 1 1 1v17l-6 -4 -6 4V4a1 1 0 0 1 1 -1z", filled = true)
+    val Print = icon("Print", "M7 9V3h10v6", "M6 18H4a1 1 0 0 1 -1 -1v-6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v6a1 1 0 0 1 -1 1h-2", "M7 14h10v7H7z")
+    val ListIcon = icon("List", "M9 6h11M9 12h11M9 18h11", "M4.5 6h.01M4.5 12h.01M4.5 18h.01")
+    val ChevronRight = icon("ChevronRight", "M9 6l6 6-6 6")
+    val ChevronUp = icon("ChevronUp", "M6 15l6-6 6 6")
+    val ChevronDown = icon("ChevronDown", "M6 9l6 6 6-6")
+    val FileText = icon("FileText", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M9 12h6M9 16h6")
+    val Edit = icon("Edit", "M4 20h4l10.5 -10.5a2.1 2.1 0 0 0 -3 -3L5 17v3z", "M13.5 6.5l3 3")
+    val Navigate = icon("Navigate", "M4 6h16M4 12h10M4 18h7")
 }

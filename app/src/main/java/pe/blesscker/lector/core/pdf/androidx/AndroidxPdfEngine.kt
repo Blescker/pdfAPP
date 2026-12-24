@@ -15,7 +15,10 @@ import pe.blesscker.lector.core.pdf.PdfDoc
 import pe.blesscker.lector.core.pdf.PdfEngine
 import pe.blesscker.lector.core.pdf.PdfOpenException
 import pe.blesscker.lector.core.pdf.PdfPasswordRequiredException
-import pe.blesscker.lector.core.pdf.SearchHit
+import pe.blesscker.lector.core.pdf.MatchRect
+import pe.blesscker.lector.core.pdf.SearchMatch
+import pe.blesscker.lector.core.pdf.SearchSnippets
+import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxOutline
 import java.io.FileNotFoundException
 import kotlin.math.roundToInt
 
@@ -27,6 +30,7 @@ import kotlin.math.roundToInt
  */
 class AndroidxPdfEngine(context: Context) : PdfEngine {
     private val loader = SandboxedPdfLoader(context.applicationContext, Dispatchers.IO)
+    private val outlineReader = PdfBoxOutline(context)
 
     override suspend fun open(uri: Uri, password: String?): PdfDoc {
         val doc = try {
@@ -42,12 +46,15 @@ class AndroidxPdfEngine(context: Context) : PdfEngine {
         } catch (e: Exception) {
             throw PdfOpenException("El archivo está dañado o no es un PDF válido.", e)
         }
-        return AndroidxPdfDoc(doc)
+        return AndroidxPdfDoc(doc) { outlineReader.read(uri, password) }
     }
 }
 
 /** Envoltura del documento; [document] solo lo usa el visor de este mismo paquete. */
-class AndroidxPdfDoc internal constructor(internal val document: PdfDocument) : PdfDoc {
+class AndroidxPdfDoc internal constructor(
+    internal val document: PdfDocument,
+    private val readOutline: suspend () -> List<OutlineItem>,
+) : PdfDoc {
     override val uri: Uri get() = document.uri
     override val pageCount: Int get() = document.pageCount
 
@@ -64,16 +71,40 @@ class AndroidxPdfDoc internal constructor(internal val document: PdfDocument) : 
         }
     }
 
-    override suspend fun search(query: String): List<SearchHit> {
-        if (query.isBlank() || pageCount == 0) return emptyList()
-        val results = document.searchDocument(query, 0 until pageCount)
-        return (0 until results.size()).map { i ->
-            SearchHit(page = results.keyAt(i), matchesOnPage = results.valueAt(i).size)
-        }.sortedBy { it.page }
+    override suspend fun search(query: String): List<SearchMatch> {
+        val q = query.trim()
+        if (q.isEmpty() || pageCount == 0) return emptyList()
+        val results = document.searchDocument(q, 0 until pageCount)
+        val out = ArrayList<SearchMatch>()
+        val pages = (0 until results.size()).map { results.keyAt(it) to results.valueAt(it) }.sortedBy { it.first }
+        for ((page, matches) in pages) {
+            val text = runCatching { pageText(page) }.getOrDefault("")
+            matches.forEachIndexed { i, m ->
+                out += SearchMatch(
+                    page = page,
+                    rects = m.bounds.map { MatchRect(it.left, it.top, it.right, it.bottom) },
+                    snippet = SearchSnippets.snippet(text, q, m.textStartIndex, i),
+                )
+            }
+        }
+        return out
     }
 
-    // androidx.pdf no expone el outline. En la Fase 3 se lee con PdfBox detrás de esta interfaz.
-    override suspend fun outline(): List<OutlineItem> = emptyList()
+    private suspend fun pageText(page: Int): String =
+        document.getPageContent(page)?.textContents?.joinToString("") { it.text }.orEmpty()
+
+    override suspend fun hasText(): Boolean {
+        val pages = 0 until minOf(pageCount, 5)
+        return pages.any { p -> runCatching { pageText(p).any { it.isLetterOrDigit() } }.getOrDefault(true) }
+    }
+
+    override suspend fun outline(): List<OutlineItem> = try {
+        readOutline()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        emptyList()
+    }
 
     override fun close() = document.close()
 }

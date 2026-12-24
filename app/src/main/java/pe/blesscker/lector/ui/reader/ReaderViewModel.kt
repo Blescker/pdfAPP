@@ -24,6 +24,30 @@ import pe.blesscker.lector.core.pdf.ReadingPosition
 import pe.blesscker.lector.core.pdf.ScrollMode
 import pe.blesscker.lector.data.AppTheme
 import pe.blesscker.lector.data.ReaderPrefs
+import pe.blesscker.lector.data.library.BookmarkEntity
+import pe.blesscker.lector.data.library.LibraryRepository
+import pe.blesscker.lector.core.pdf.OutlineItem
+import pe.blesscker.lector.core.pdf.SearchMatch
+
+sealed interface OutlineState {
+    data object Idle : OutlineState
+    data object Loading : OutlineState
+    data class Loaded(val items: List<OutlineItem>) : OutlineState
+}
+
+data class SearchState(
+    val open: Boolean = false,
+    val query: String = "",
+    val results: List<SearchMatch> = emptyList(),
+    val current: Int = -1,
+    val searching: Boolean = false,
+    /** La búsqueda terminó sin resultados y el PDF no tiene texto (es un escaneo). */
+    val noText: Boolean = false,
+    val done: Boolean = false,
+) {
+    val currentMatch: SearchMatch? get() = results.getOrNull(current)
+    val pagesWithResults: Int get() = results.distinctBy { it.page }.size
+}
 
 sealed interface ReaderState {
     data object Loading : ReaderState
@@ -37,6 +61,7 @@ class ReaderViewModel(
     private val engine: PdfEngine,
     private val files: FileAccess,
     private val prefs: ReaderPrefs,
+    private val library: LibraryRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading)
@@ -82,12 +107,102 @@ class ReaderViewModel(
                 val start = saved?.takeIf { it.page < opened.pageCount }
                 _currentPage.value = start?.page ?: 0
                 _state.value = ReaderState.Ready(opened, start)
+                onDocumentReady(opened, start?.page ?: 0)
             } catch (e: PdfPasswordRequiredException) {
                 _state.value = ReaderState.NeedsPassword(e.wasWrongPassword)
             } catch (e: PdfOpenException) {
                 _state.value = ReaderState.Error(e.message ?: "No se pudo abrir el PDF.")
             }
         }
+    }
+
+    // --- Biblioteca: progreso y miniatura ---
+
+    private fun onDocumentReady(d: PdfDoc, page: Int) {
+        viewModelScope.launch {
+            library.updateProgress(uri, page, d.pageCount)
+            if (!library.hasThumb(uri)) {
+                runCatching { d.renderThumbnail(0, LibraryRepository.THUMB_WIDTH) }.getOrNull()?.let {
+                    library.saveThumb(uri, it)
+                }
+            }
+        }
+    }
+
+    // --- Marcadores ---
+
+    val bookmarks: StateFlow<List<BookmarkEntity>> =
+        library.bookmarks(uri).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Marca o desmarca la página actual. */
+    fun toggleBookmark(page: Int) {
+        viewModelScope.launch {
+            val existing = bookmarks.value.filter { it.page == page }
+            if (existing.isEmpty()) library.addBookmark(uri, page, "Página ${page + 1}")
+            else existing.forEach { library.deleteBookmark(it.id) }
+        }
+    }
+
+    fun renameBookmark(id: Long, name: String) {
+        val clean = name.trim().take(120)
+        if (clean.isEmpty()) return
+        viewModelScope.launch { library.renameBookmark(id, clean) }
+    }
+
+    fun deleteBookmark(id: Long) { viewModelScope.launch { library.deleteBookmark(id) } }
+
+    // --- Índice ---
+
+    private val _outline = MutableStateFlow<OutlineState>(OutlineState.Idle)
+    val outline: StateFlow<OutlineState> = _outline.asStateFlow()
+
+    fun loadOutline() {
+        val d = doc ?: return
+        if (_outline.value !is OutlineState.Idle) return
+        _outline.value = OutlineState.Loading
+        viewModelScope.launch { _outline.value = OutlineState.Loaded(d.outline().filter { it.page >= 0 }) }
+    }
+
+    // --- Búsqueda ---
+
+    private val _search = MutableStateFlow(SearchState())
+    val search: StateFlow<SearchState> = _search.asStateFlow()
+    private var searchJob: Job? = null
+    private var textChecked: Boolean? = null
+
+    fun openSearch() { _search.value = _search.value.copy(open = true) }
+
+    fun closeSearch() {
+        searchJob?.cancel()
+        _search.value = SearchState()
+    }
+
+    fun search(query: String) {
+        val d = doc ?: return
+        searchJob?.cancel()
+        val q = query.trim()
+        _search.value = _search.value.copy(query = query, results = emptyList(), current = -1, searching = q.isNotEmpty(), noText = false, done = false)
+        if (q.isEmpty()) return
+        searchJob = viewModelScope.launch {
+            delay(250) // espera a que termine de escribir
+            val results = runCatching { d.search(q) }.getOrDefault(emptyList())
+            val noText = results.isEmpty() && (textChecked ?: d.hasText().also { textChecked = it }).not()
+            val first = results.indexOfFirst { it.page >= _currentPage.value }.let { if (it < 0) 0 else it }
+            _search.value = _search.value.copy(
+                results = results,
+                current = if (results.isEmpty()) -1 else first,
+                searching = false,
+                noText = noText,
+                done = true,
+            )
+        }
+    }
+
+    fun selectResult(index: Int) {
+        val s = _search.value
+        if (s.results.isEmpty()) return
+        val n = s.results.size
+        _search.value = s.copy(current = ((index % n) + n) % n)
     }
 
     /** Miniaturas del documento abierto (se crean al primer uso). */
@@ -107,14 +222,23 @@ class ReaderViewModel(
         if (saveJob?.isActive == true) return
         saveJob = viewModelScope.launch {
             delay(700)
-            livePosition?.let { prefs.savePosition(uri, it) }
+            livePosition?.let {
+                prefs.savePosition(uri, it)
+                library.updateProgress(uri, it.page, doc?.pageCount ?: 0)
+            }
         }
     }
 
     fun saveNow() {
         val p = livePosition ?: return
         saveJob?.cancel()
-        viewModelScope.launch { withContext(NonCancellable) { prefs.savePosition(uri, p) } }
+        val count = doc?.pageCount ?: 0
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                prefs.savePosition(uri, p)
+                library.updateProgress(uri, p.page, count)
+            }
+        }
     }
 
     fun setPageColor(color: PageColor) { viewModelScope.launch { prefs.setPageColor(color) } }
