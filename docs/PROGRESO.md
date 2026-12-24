@@ -147,3 +147,50 @@ se oculta en cada dibujado, sus dibujos (barra y globo) son transparentes, y se 
 - El APK pasó de 4.6 MB a ~11 MB por PdfBox (fuentes y tablas que necesitará en la Fase 5 para editar). Si molesta, en la Fase 5 se pueden quitar recursos que no usemos.
 - Lo que se toque en la búsqueda o el índice depende de androidx.pdf (beta) y de que el PDF tenga texto. No lo pude probar en un teléfono real.
 - La "hoja en blanco" para poner y escalar la imagen (Imagen a PDF) sigue en la Fase 8 (lienzo), como acordamos.
+
+## v0.5: Fase 5, Anotar (2026-12-24)
+
+APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
+
+### Qué quedó
+- Lector → ícono de **lápiz** arriba → pantalla **Anotar** (igual al mockup): página entera, herramientas abajo y 5 colores
+  (amarillo, verde, azul, rojo, negro). Zoom con dos dedos.
+- **Resaltar** y **Subrayar** se pegan al texto: arrastra sobre las palabras, o toca una palabra para marcarla entera.
+  En un escaneo sin texto se marca un rectángulo.
+- **Lápiz** (trazo libre), **Texto** (toca donde va y escribe), **Nota** adhesiva (toca, escribe; al tocarla se ve con Borrar / Editar / Cerrar).
+- **Borrar**: toca o pasa el dedo por encima de lo que quieras quitar. También borra anotaciones que ya traía el PDF.
+- **Deshacer / Rehacer** de todo lo anterior (también entre páginas).
+- **Listo** (o Atrás) con cambios → "Guardar anotaciones":
+  - **Guardar copia**: crea un PDF nuevo (por defecto "nombre (anotado).pdf") y lo abre.
+  - **Guardar**: sobrescribe el original, **solo después de confirmar** "¿Reemplazar el original?". Antes arma el archivo aparte y guarda un respaldo; si falla a medias, restaura.
+  - **Descartar cambios**.
+- Se guardan como **anotaciones PDF estándar** (Highlight, Underline, Ink, FreeText, Text) con su apariencia, para que se vean igual en Acrobat, Chrome, etc.
+- El lector ahora **muestra las anotaciones** del PDF (las tuyas y las que traía de otra app).
+- PDF con contraseña: se anota y al guardar conserva la contraseña y los permisos. Si el autor prohibió anotar, lo dice y no deja.
+
+### Pruebas
+- Nuevas: historial deshacer/rehacer, "pegarse al texto" (palabra, renglones), simplificar trazos, conversión de coordenadas con páginas giradas 0/90/180/270,
+  ida y vuelta con PdfBox (escribir y releer cada tipo, con "Año señal"), borrar una nota existente con su ventana, aplanar para el lector (respeta enlaces),
+  PDF con contraseña, y UI de Anotar (herramientas, colores, deshacer).
+- Las pruebas encontraron un fallo real que ya está corregido: guardar un PDF con contraseña fallaba.
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK. Manifest combinado: sin INTERNET ni ACCESS_NETWORK_STATE.
+- En el emulador (APK release): todas las herramientas, borrar, deshacer/rehacer, Guardar copia, y Guardar con confirmación; al reabrir se ve todo.
+
+### Cómo probarlo
+1. Instala `Lector-0.5.apk`. Abre un PDF con texto **desde el botón Abrir de la app**.
+2. Lápiz arriba → Resaltar: arrastra sobre una frase; toca una palabra suelta. Cambia de color y Subraya otra.
+3. Lápiz: dibuja. Texto: toca y escribe (prueba tildes y ñ). Nota: toca, escribe, luego tócala para verla y editarla.
+4. Borrar: pasa el dedo por un trazo. Deshacer lo devuelve, Rehacer lo vuelve a quitar.
+5. Listo → **Guardar copia** → elige carpeta. Se abre la copia: deben verse todas las marcas.
+6. Abre esa copia en otro lector (Chrome, Drive, Acrobat): deben verse igual.
+7. Anota otra vez y Listo → **Guardar** → confirma. Vuelve a Inicio y reabre: los cambios siguen.
+8. Atrás con cambios sin guardar: debe preguntar, no perder nada sin avisar.
+
+### Límites conocidos
+- **Guardar** (sobrescribir) necesita permiso de escritura. Si el PDF llegó con "Abrir con" desde otra app (WhatsApp, Gmail…), muchas veces solo dan lectura:
+  la app avisa y hay que usar **Guardar copia**. Desde el botón Abrir de la app sí funciona.
+- El lector muestra las anotaciones a través de una copia "aplanada" guardada en caché (androidx.pdf aún no las dibuja). La primera vez que abres un PDF
+  anotado tarda un momento en aparecer. Con contraseña no se hace esa copia: las anotaciones solo se ven en Anotar.
+- El texto de las notas adhesivas solo se lee en Anotar (en el lector se ve el ícono).
+- La caja de Texto usa Helvetica: letras con tilde y ñ bien; emojis y alfabetos no latinos se guardan como "?".
+- Si abres con la contraseña del dueño, la copia guardada abre con esa misma contraseña.

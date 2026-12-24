@@ -28,6 +28,8 @@ import pe.blesscker.lector.data.library.BookmarkEntity
 import pe.blesscker.lector.data.library.LibraryRepository
 import pe.blesscker.lector.core.pdf.OutlineItem
 import pe.blesscker.lector.core.pdf.SearchMatch
+import pe.blesscker.lector.core.pdf.pdfbox.DisplayCopies
+import kotlinx.coroutines.Dispatchers
 
 sealed interface OutlineState {
     data object Idle : OutlineState
@@ -62,6 +64,7 @@ class ReaderViewModel(
     private val files: FileAccess,
     private val prefs: ReaderPrefs,
     private val library: LibraryRepository,
+    private val displayCopies: DisplayCopies? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ReaderState>(ReaderState.Loading)
@@ -93,27 +96,74 @@ class ReaderViewModel(
         open(password = null)
     }
 
-    /** La contraseña solo vive en esta llamada; no se guarda en ningún lado. */
+    /**
+     * Contraseña del documento abierto. Vive solo en memoria mientras el lector está abierto
+     * (la necesita Anotar para guardar); nunca se escribe en disco.
+     */
+    var password: String? = null
+        private set
+    private var copyJob: Job? = null
+
     fun open(password: String?) {
         _state.value = ReaderState.Loading
+        copyJob?.cancel()
         viewModelScope.launch {
             try {
-                val opened = engine.open(uri, password)
-                doc?.close()
-                thumbs?.clear()
-                thumbs = null
-                doc = opened
-                val saved = livePosition ?: prefs.position(uri)
-                val start = saved?.takeIf { it.page < opened.pageCount }
-                _currentPage.value = start?.page ?: 0
-                _state.value = ReaderState.Ready(opened, start)
-                onDocumentReady(opened, start?.page ?: 0)
+                var opened = engine.open(uri, password)
+                this@ReaderViewModel.password = password
+                // Copia de lectura: el mismo PDF con las anotaciones dibujadas en la página, para que
+                // se vean (el visor no pinta anotaciones). Si no hay, se lee el original.
+                val copies = displayCopies?.takeIf { password.isNullOrEmpty() }
+                var needsBuild = false
+                if (copies != null) {
+                    when (val cached = withContext(Dispatchers.IO) { runCatching { copies.cached(uri) }.getOrNull() }) {
+                        is DisplayCopies.Result.Copy -> openCopy(cached)?.let { copy -> opened.close(); opened = copy }
+                        DisplayCopies.Result.NotNeeded -> Unit
+                        null -> needsBuild = true
+                    }
+                }
+                show(opened)
+                if (needsBuild) buildCopy(copies!!)
             } catch (e: PdfPasswordRequiredException) {
                 _state.value = ReaderState.NeedsPassword(e.wasWrongPassword)
             } catch (e: PdfOpenException) {
                 _state.value = ReaderState.Error(e.message ?: "No se pudo abrir el PDF.")
             }
         }
+    }
+
+    private suspend fun show(opened: PdfDoc) {
+        val old = doc
+        thumbs?.clear()
+        thumbs = null
+        doc = opened
+        textChecked = null
+        val saved = livePosition ?: prefs.position(uri)
+        val start = saved?.takeIf { it.page < opened.pageCount }
+        _currentPage.value = start?.page ?: 0
+        _state.value = ReaderState.Ready(opened, start)
+        // El visor anterior puede estar pintando todavía: se cierra un poco después.
+        if (old != null && old !== opened) viewModelScope.launch { delay(1500); old.close() }
+        onDocumentReady(opened, start?.page ?: 0)
+    }
+
+    private suspend fun openCopy(copy: DisplayCopies.Result.Copy): PdfDoc? =
+        runCatching { engine.open(Uri.fromFile(copy.file), null) }.getOrNull()
+
+    private fun buildCopy(copies: DisplayCopies) {
+        copyJob = viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { copies.build(uri, null) }.getOrNull() }
+            if (result is DisplayCopies.Result.Copy && _state.value is ReaderState.Ready) {
+                val copy = openCopy(result) ?: return@launch
+                show(copy)
+            }
+        }
+    }
+
+    /** Vuelve a abrir el documento (después de guardar anotaciones encima del original). */
+    fun reload() {
+        displayCopies?.let { c -> runCatching { c.invalidate(uri) } }
+        open(password)
     }
 
     // --- Biblioteca: progreso y miniatura ---
@@ -248,6 +298,7 @@ class ReaderViewModel(
     fun exitFullscreen() { _fullscreen.value = false }
 
     override fun onCleared() {
+        copyJob?.cancel()
         thumbs?.clear()
         doc?.close()
         doc = null

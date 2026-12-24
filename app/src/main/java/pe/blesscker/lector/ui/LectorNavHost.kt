@@ -103,7 +103,7 @@ fun LectorNavHost(incoming: Flow<Uri>) {
         }
         composable(Routes.READER, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
-            ReaderScreen(uri = uri, onBack = { nav.popBackStack() })
+            ReaderScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenDocument = { scope.launch { open(it) } })
         }
         composable(Routes.IMAGE, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())

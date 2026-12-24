@@ -33,6 +33,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import android.widget.Toast
+import pe.blesscker.lector.ui.annotate.AnnotateScreen
+import pe.blesscker.lector.ui.annotate.AnnotateViewModel
+import pe.blesscker.lector.ui.annotate.SaveResult
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,14 +97,14 @@ import pe.blesscker.lector.ui.theme.LectorColors
 import pe.blesscker.lector.ui.theme.LectorTheme
 
 @Composable
-fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
+fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {}) {
     val context = LocalContext.current
     val vm: ReaderViewModel = viewModel(
         key = uri.toString(),
         factory = viewModelFactory {
             initializer {
                 val c = context.appContainer
-                ReaderViewModel(uri, c.pdfEngine, c.files, c.readerPrefs, c.library)
+                ReaderViewModel(uri, c.pdfEngine, c.files, c.readerPrefs, c.library, c.displayCopies)
             }
         },
     )
@@ -122,6 +126,16 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
     var showAppearance by rememberSaveable { mutableStateOf(false) }
     var showNav by rememberSaveable { mutableStateOf<NavTab?>(null) }
     var showResults by rememberSaveable { mutableStateOf(false) }
+    var annotating by rememberSaveable { mutableStateOf(false) }
+    val annotVm: AnnotateViewModel = viewModel(
+        key = "annotate-$uri",
+        factory = viewModelFactory {
+            initializer {
+                val c = context.appContainer
+                AnnotateViewModel(uri, c.pdfEngine, c.pdfAnnotations)
+            }
+        },
+    )
 
     SystemBarsEffect(hidden = fullscreen && state is ReaderState.Ready && showNav == null && !search.open)
     BackHandler(enabled = fullscreen) { vm.exitFullscreen() }
@@ -217,6 +231,9 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
             ) {
                 if (ready != null) {
                     val marked = bookmarks.any { it.page == currentPage }
+                    IconButton(onClick = { annotating = true }, modifier = Modifier.testTag("open_annotate")) {
+                        Icon(LectorIcons.Pen, "Anotar", tint = c.text)
+                    }
                     IconButton(onClick = vm::openSearch, modifier = Modifier.testTag("open_search")) {
                         Icon(LectorIcons.Search, "Buscar", tint = c.text)
                     }
@@ -324,6 +341,23 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     onPick = { controller.goToPage(it); showNav = null },
                     onClose = { showNav = null },
                 )
+            }
+            if (annotating) {
+                LaunchedEffect(Unit) { annotVm.start(currentPage, vm.password) }
+                AnnotateScreen(annotVm, documentTitle = title) { result ->
+                    annotating = false
+                    when (result) {
+                        SaveResult.Overwritten -> {
+                            Toast.makeText(context, "Anotaciones guardadas", Toast.LENGTH_SHORT).show()
+                            vm.reload()
+                        }
+                        is SaveResult.Copied -> {
+                            Toast.makeText(context, "Copia guardada", Toast.LENGTH_SHORT).show()
+                            onOpenDocument(result.uri)
+                        }
+                        else -> Unit
+                    }
+                }
             }
         }
     }

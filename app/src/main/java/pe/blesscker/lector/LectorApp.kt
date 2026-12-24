@@ -11,6 +11,9 @@ import pe.blesscker.lector.data.library.LibraryDb
 import pe.blesscker.lector.data.library.LibraryRepository
 import pe.blesscker.lector.core.files.FolderBrowser
 
+import pe.blesscker.lector.core.pdf.pdfbox.DisplayCopies
+import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxAnnotations
+
 /** Inyección manual: un contenedor con las piezas compartidas de la app. */
 class AppContainer(context: Context) {
     val files = FileAccess(context)
@@ -20,6 +23,8 @@ class AppContainer(context: Context) {
     private val db = LibraryDb.create(context)
     val library = LibraryRepository(context, db.dao())
     val folders = FolderBrowser(context)
+    val pdfAnnotations = PdfBoxAnnotations(context)
+    val displayCopies = DisplayCopies(context)
 }
 
 class LectorApp : Application() {

@@ -81,4 +81,13 @@ object LectorIcons {
     val FileText = icon("FileText", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M9 12h6M9 16h6")
     val Edit = icon("Edit", "M4 20h4l10.5 -10.5a2.1 2.1 0 0 0 -3 -3L5 17v3z", "M13.5 6.5l3 3")
     val Navigate = icon("Navigate", "M4 6h16M4 12h10M4 18h7")
+    val Undo = icon("Undo", "M9 14L4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3")
+    val Redo = icon("Redo", "M15 14l5-5-5-5", "M20 9H9a5 5 0 0 0 0 10h3")
+    val Highlight = icon("Highlight", "M9 11l-5 5v4h4l5-5", "M14 6l4 4-5 5-4-4z")
+    val Underline = icon("Underline", "M7 4v6a5 5 0 0 0 10 0V4M5 20h14")
+    val Pen = icon("Pen", "M4 20l4-1 11-11-3-3L5 16z")
+    val TextTool = icon("TextTool", "M5 6V4h14v2M12 4v16M9 20h6")
+    val Note = icon("Note", "M4 4h16v12l-4 4H4z", "M16 20v-4h4")
+    val Eraser = icon("Eraser", "M8 20h12M5 15l9-9 5 5-9 9H7z")
+    val ChevronLeft = icon("ChevronLeft", "M15 6l-6 6 6 6")
 }
