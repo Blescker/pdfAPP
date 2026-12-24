@@ -54,43 +54,51 @@ class PdfBoxAnnotations(context: Context) {
         AnnotSession(input.use { load(it, password) })
     }
 
+    /** Guarda el PDF con los cambios en [dest] (un archivo nuevo elegido con "Guardar copia"). */
+    suspend fun saveCopy(src: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>, dest: Uri) =
+        editCopy(src, password, dest) { AnnotWriter.apply(it, added, removed) }
+
+    /** Sobrescribe el original con las anotaciones (solo después de que el usuario lo confirma). */
+    suspend fun overwrite(src: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>) =
+        editInPlace(src, password) { AnnotWriter.apply(it, added, removed) }
+
     /**
-     * Escribe el PDF de [uri] con los cambios en [out]. No toca el original: quien llama decide
-     * si [out] es una copia o el mismo archivo (después de confirmar).
+     * Abre [uri], aplica [edit] y escribe el resultado en [out]. Un PDF con contraseña conserva su
+     * protección. No toca el original: quien llama decide adónde va [out].
      */
-    suspend fun write(uri: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>, out: OutputStream) =
+    suspend fun writeEdited(uri: Uri, password: String?, out: OutputStream, edit: (PDDocument) -> Unit) =
         withContext(Dispatchers.IO) {
             init()
             val input = app.contentResolver.openInputStream(uri) ?: error("No se pudo leer el archivo.")
             input.use { load(it, password) }.use { doc ->
-                AnnotWriter.apply(doc, added, removed)
+                edit(doc)
                 keepProtection(doc, password)
                 doc.save(out)
             }
         }
 
-    /** Guarda el PDF con los cambios en [dest] (un archivo nuevo elegido con "Guardar copia"). */
-    suspend fun saveCopy(src: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>, dest: Uri) =
+    /** "Guardar copia": escribe el PDF editado en [dest], un archivo nuevo. */
+    suspend fun editCopy(src: Uri, password: String?, dest: Uri, edit: (PDDocument) -> Unit) =
         withContext(Dispatchers.IO) {
-            val tmp = tempFile(app, "anotado")
+            val tmp = tempFile(app, "editado")
             try {
-                tmp.outputStream().use { write(src, password, added, removed, it) }
+                tmp.outputStream().use { writeEdited(src, password, it, edit) }
                 copyInto(tmp, dest)
             } finally { tmp.delete() }
         }
 
     /**
-     * Sobrescribe el original (solo después de que el usuario lo confirma). Primero arma el PDF
-     * completo aparte y guarda un respaldo; si la escritura falla a medias, restaura el respaldo.
+     * "Guardar": sobrescribe el original (solo después de que el usuario lo confirma). Primero arma el
+     * PDF completo aparte y guarda un respaldo; si la escritura falla a medias, restaura el respaldo.
      * Lanza [SecurityException] si el archivo no se puede escribir (por ejemplo, llegó con
      * "Abrir con" y solo trae permiso de lectura).
      */
-    suspend fun overwrite(src: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>) =
+    suspend fun editInPlace(src: Uri, password: String?, edit: (PDDocument) -> Unit) =
         withContext(Dispatchers.IO) {
-            val tmp = tempFile(app, "anotado")
+            val tmp = tempFile(app, "editado")
             val backup = tempFile(app, "respaldo")
             try {
-                tmp.outputStream().use { write(src, password, added, removed, it) }
+                tmp.outputStream().use { writeEdited(src, password, it, edit) }
                 (app.contentResolver.openInputStream(src) ?: error("No se pudo leer el archivo.")).use { input ->
                     backup.outputStream().use { input.copyTo(it) }
                 }

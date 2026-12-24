@@ -90,4 +90,6 @@ object LectorIcons {
     val Note = icon("Note", "M4 4h16v12l-4 4H4z", "M16 20v-4h4")
     val Eraser = icon("Eraser", "M8 20h12M5 15l9-9 5 5-9 9H7z")
     val ChevronLeft = icon("ChevronLeft", "M15 6l-6 6 6 6")
+    val Signature = icon("Signature", "M3 16c2.5 0 3.5-8 6-8 2 0 0 8 3 8 2 0 2.5-3 4.5-3 1.5 0 2 2 4.5 2", "M3 20h18")
+    val Trash = icon("Trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
 }

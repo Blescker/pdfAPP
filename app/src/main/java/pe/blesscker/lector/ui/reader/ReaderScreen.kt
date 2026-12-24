@@ -37,6 +37,8 @@ import android.widget.Toast
 import pe.blesscker.lector.ui.annotate.AnnotateScreen
 import pe.blesscker.lector.ui.annotate.AnnotateViewModel
 import pe.blesscker.lector.ui.annotate.SaveResult
+import pe.blesscker.lector.ui.sign.SignScreen
+import pe.blesscker.lector.ui.sign.SignViewModel
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -133,6 +135,16 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {
             initializer {
                 val c = context.appContainer
                 AnnotateViewModel(uri, c.pdfEngine, c.pdfAnnotations)
+            }
+        },
+    )
+    var signing by rememberSaveable { mutableStateOf(false) }
+    val signVm: SignViewModel = viewModel(
+        key = "sign-$uri",
+        factory = viewModelFactory {
+            initializer {
+                val c = context.appContainer
+                SignViewModel(uri, c.pdfEngine, c.pdfSigning, c.signatures)
             }
         },
     )
@@ -258,6 +270,12 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {
                                 onClick = { menu = false; showAppearance = true },
                             )
                             DropdownMenuItem(
+                                text = { Text("Firmar") },
+                                leadingIcon = { Icon(LectorIcons.Signature, null) },
+                                onClick = { menu = false; signing = true },
+                                modifier = Modifier.testTag("open_sign"),
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Compartir") },
                                 leadingIcon = { Icon(LectorIcons.Share, null) },
                                 onClick = { menu = false; ShareIntents.share(context, uri, "application/pdf", title) },
@@ -353,6 +371,23 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {
                         }
                         is SaveResult.Copied -> {
                             Toast.makeText(context, "Copia guardada", Toast.LENGTH_SHORT).show()
+                            onOpenDocument(result.uri)
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+            if (signing) {
+                LaunchedEffect(Unit) { signVm.start(currentPage, vm.password) }
+                SignScreen(signVm, documentTitle = title) { result ->
+                    signing = false
+                    when (result) {
+                        SaveResult.Overwritten -> {
+                            Toast.makeText(context, "PDF firmado", Toast.LENGTH_SHORT).show()
+                            vm.reload()
+                        }
+                        is SaveResult.Copied -> {
+                            Toast.makeText(context, "Copia firmada guardada", Toast.LENGTH_SHORT).show()
                             onOpenDocument(result.uri)
                         }
                         else -> Unit

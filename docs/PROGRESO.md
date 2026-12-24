@@ -194,3 +194,40 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - El texto de las notas adhesivas solo se lee en Anotar (en el lector se ve el ícono).
 - La caja de Texto usa Helvetica: letras con tilde y ñ bien; emojis y alfabetos no latinos se guardan como "?".
 - Si abres con la contraseña del dueño, la copia guardada abre con esa misma contraseña.
+
+## v0.6: Fase 6, Firmar (2026-12-24)
+
+### Qué quedó
+- Lector → ⋮ → **Firmar**. Arriba: Atrás, "Firmar / nombre, página N", ayuda (ⓘ) y **Aplicar**.
+- **Tus firmas** (abajo): toca **Nueva**, firma con el dedo (azul o negro, Borrar, Guardar). Se guarda como PNG con fondo transparente
+  **solo dentro de la app** (`firmas.db` + carpeta privada sin copia de seguridad). Puedes tener varias; mantén pulsada una para borrarla.
+- Al tocar una firma se coloca en la página: si el PDF tiene una **línea de firma** (raya, rectángulo fino o "______"), se pone sobre ella;
+  si no, abajo al centro.
+- **Mover y escalar**: arrastra la firma o sus esquinas (mantiene la proporción). Se pega con un umbral de 8 dp a: centro, márgenes, bordes,
+  otras firmas y **"Sobre la línea"** (el borde inferior de la firma sobre la línea detectada). Línea naranja con etiqueta y vibración suave al pegarse.
+- Zoom con dos dedos, cambio de página con las flechas, **Quitar** la firma seleccionada.
+- **Aplicar** → Guardar copia ("nombre (firmado).pdf", la abre), Guardar (reemplaza, con confirmación) o Descartar.
+  La firma queda **dibujada dentro del contenido de la página** (PdfBox), así se ve en cualquier lector y en el propio.
+- Ayuda: explica que es una **firma dibujada**, no una firma digital con certificado.
+- Si el autor del PDF prohibió modificarlo, lo dice y no deja firmar.
+
+### Pruebas
+- Nuevas: guías del lienzo (`SnapGuides`: centro, margen, umbral, "Sobre la línea" solo por debajo y en su tramo, prioridad, escalar con esquina fija y mínimo),
+  detección de líneas (trazo, rectángulo fino, guiones bajos, descarta cortas y verticales, página girada, unir tramos),
+  matriz de colocación en páginas giradas 0/90/180/270, incrustación con transparencia (una sola imagen reutilizada), posición por defecto,
+  dibujo de la firma a PNG, y UI de Firmar (colocar habilita Aplicar, Quitar, cambiar de página).
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK. Manifest combinado: sin INTERNET ni ACCESS_NETWORK_STATE.
+- En el emulador: Nueva → firmar → Guardar, se coloca; arrastrar al margen muestra "Margen"; Aplicar → Guardar copia → se abre "spike (firmado)" con la firma.
+
+### Cómo probarlo
+1. Abre un PDF con una línea para firmar (un contrato, un formulario). ⋮ → Firmar.
+2. Nueva → firma → Guardar. Debe aparecer sobre la línea.
+3. Arrástrala: mira las guías naranjas (Centro, Margen, Sobre la línea). Agrándala desde una esquina.
+4. Aplicar → Guardar copia. Abre la copia aquí y en otro lector: la firma debe verse igual.
+5. Sal y vuelve a Firmar: tu firma sigue guardada. Mantén pulsada para borrarla.
+
+### Límites conocidos
+- Es una firma **dibujada** (imagen), no una firma digital con certificado: no prueba quién firmó.
+- La detección de la línea depende de cómo esté hecho el PDF: en un escaneo (imagen) no hay líneas que detectar; se usa la posición por defecto.
+- En la pantalla Firmar la página se ve sin las anotaciones que tenga (androidx.pdf no las dibuja); el PDF guardado sí las conserva.
+- Pendiente pequeño del lector: en modo Página la hoja queda unos píxeles corrida a la derecha (no se corta).

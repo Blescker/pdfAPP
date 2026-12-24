@@ -781,7 +781,7 @@ private fun SaveDialog(onCopy: () -> Unit, onOverwrite: () -> Unit, onDiscard: (
 }
 
 @Composable
-private fun SaveOption(title: String, detail: String, primary: Boolean, tag: String, onClick: () -> Unit) {
+internal fun SaveOption(title: String, detail: String, primary: Boolean, tag: String, onClick: () -> Unit) {
     val c = LectorTheme.colors
     Column(
         Modifier

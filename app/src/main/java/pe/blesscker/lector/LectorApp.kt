@@ -13,6 +13,8 @@ import pe.blesscker.lector.core.files.FolderBrowser
 
 import pe.blesscker.lector.core.pdf.pdfbox.DisplayCopies
 import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxAnnotations
+import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxSigning
+import pe.blesscker.lector.data.signatures.SignatureStore
 
 /** Inyección manual: un contenedor con las piezas compartidas de la app. */
 class AppContainer(context: Context) {
@@ -25,6 +27,8 @@ class AppContainer(context: Context) {
     val folders = FolderBrowser(context)
     val pdfAnnotations = PdfBoxAnnotations(context)
     val displayCopies = DisplayCopies(context)
+    val pdfSigning = PdfBoxSigning(context, pdfAnnotations)
+    val signatures = SignatureStore(context)
 }
 
 class LectorApp : Application() {
