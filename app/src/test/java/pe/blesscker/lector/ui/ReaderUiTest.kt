@@ -25,19 +25,24 @@ class ReaderUiTest {
 
     @Test fun pageBarShowsCounterAndActions() {
         var mode: ScrollMode? = null
+        var night = 0
         rule.setContent {
             LectorTheme {
                 PageBar(
                     page = 33, pageCount = 120,
                     scrollMode = ScrollMode.CONTINUOUS, pageColor = PageColor.NORMAL,
-                    onSeek = {}, onToggleMode = { mode = ScrollMode.PAGE }, onCycleColor = {}, onGoTo = {},
+                    onSeek = {}, onCounterClick = {}, onThumbnails = {},
+                    onToggleMode = { mode = ScrollMode.PAGE }, onToggleNight = { night++ }, onAppearance = {},
                 )
             }
         }
         rule.onNodeWithTag("page_counter").assertTextEquals("34 / 120")
         rule.onNodeWithText("Continua").performClick()
         assertEquals(ScrollMode.PAGE, mode)
-        rule.onNodeWithText("Ir a página").assertIsDisplayed()
+        rule.onNodeWithText("Nocturno").performClick()
+        assertEquals(1, night)
+        rule.onNodeWithText("Miniaturas").assertIsDisplayed()
+        rule.onNodeWithText("Apariencia").assertIsDisplayed()
     }
 
     @Test fun homeOffersPdfAndImageAndPrivacyStamp() {

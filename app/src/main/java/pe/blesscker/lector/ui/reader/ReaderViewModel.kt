@@ -22,6 +22,7 @@ import pe.blesscker.lector.core.pdf.PdfOpenException
 import pe.blesscker.lector.core.pdf.PdfPasswordRequiredException
 import pe.blesscker.lector.core.pdf.ReadingPosition
 import pe.blesscker.lector.core.pdf.ScrollMode
+import pe.blesscker.lector.data.AppTheme
 import pe.blesscker.lector.data.ReaderPrefs
 
 sealed interface ReaderState {
@@ -45,6 +46,7 @@ class ReaderViewModel(
     val title: StateFlow<String> = _title.asStateFlow()
 
     val pageColor = prefs.pageColor.stateIn(viewModelScope, SharingStarted.Eagerly, PageColor.NORMAL)
+    val appTheme = prefs.appTheme.stateIn(viewModelScope, SharingStarted.Eagerly, AppTheme.SYSTEM)
     val scrollMode = prefs.scrollMode.stateIn(viewModelScope, SharingStarted.Eagerly, ScrollMode.CONTINUOUS)
 
     private val _currentPage = MutableStateFlow(0)
@@ -57,6 +59,7 @@ class ReaderViewModel(
     private var livePosition: ReadingPosition? = null
     private var saveJob: Job? = null
     private var doc: PdfDoc? = null
+    private var thumbs: ThumbnailCache? = null
 
     init {
         viewModelScope.launch {
@@ -72,6 +75,8 @@ class ReaderViewModel(
             try {
                 val opened = engine.open(uri, password)
                 doc?.close()
+                thumbs?.clear()
+                thumbs = null
                 doc = opened
                 val saved = livePosition ?: prefs.position(uri)
                 val start = saved?.takeIf { it.page < opened.pageCount }
@@ -85,17 +90,24 @@ class ReaderViewModel(
         }
     }
 
+    /** Miniaturas del documento abierto (se crean al primer uso). */
+    fun thumbnails(widthPx: Int): ThumbnailCache? {
+        val d = doc ?: return null
+        return thumbs ?: ThumbnailCache(d, widthPx).also { thumbs = it }
+    }
+
     /** Posición para un visor que se crea de nuevo (por ejemplo al girar). */
     fun positionForNewView(): ReadingPosition? = livePosition ?: (state.value as? ReaderState.Ready)?.startPosition
 
     fun onPageChanged(page: Int) { _currentPage.value = page }
 
+    /** Se llama en cada fotograma del desplazamiento: solo anota y guarda como mucho cada 700 ms. */
     fun onPosition(position: ReadingPosition) {
         livePosition = position
-        saveJob?.cancel()
+        if (saveJob?.isActive == true) return
         saveJob = viewModelScope.launch {
-            delay(600)
-            prefs.savePosition(uri, position)
+            delay(700)
+            livePosition?.let { prefs.savePosition(uri, it) }
         }
     }
 
@@ -106,11 +118,13 @@ class ReaderViewModel(
     }
 
     fun setPageColor(color: PageColor) { viewModelScope.launch { prefs.setPageColor(color) } }
+    fun setAppTheme(theme: AppTheme) { viewModelScope.launch { prefs.setAppTheme(theme) } }
     fun setScrollMode(mode: ScrollMode) { viewModelScope.launch { prefs.setScrollMode(mode) } }
     fun toggleFullscreen() { _fullscreen.value = !_fullscreen.value }
     fun exitFullscreen() { _fullscreen.value = false }
 
     override fun onCleared() {
+        thumbs?.clear()
         doc?.close()
         doc = null
     }

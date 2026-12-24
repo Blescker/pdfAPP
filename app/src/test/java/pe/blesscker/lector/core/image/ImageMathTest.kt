@@ -29,4 +29,10 @@ class ImageMathTest {
     }
 
     @Test fun fitScale() = assertEquals(0.5f, ImageMath.fitScale(2000f, 1000f, 1000f, 2000f), 0.0001f)
+
+    @Test fun rotatedSizeSwapsOnQuarterTurns() {
+        assertEquals(300f to 200f, ImageMath.rotatedSize(200f, 300f, 90))
+        assertEquals(200f to 300f, ImageMath.rotatedSize(200f, 300f, 180))
+        assertEquals(300f to 200f, ImageMath.rotatedSize(200f, 300f, -90))
+    }
 }

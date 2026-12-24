@@ -20,12 +20,15 @@ object ViewportMath {
         return min(viewportWidthPx / pageWidthPt, viewportHeightPx / pageHeightPt)
     }
 
-    /** La página "actual" es la que más espacio ocupa en pantalla. */
-    fun currentPage(slots: List<PageSlot>, viewportHeightPx: Float): Int? =
-        slots.maxByOrNull { visibleHeight(it, viewportHeightPx) }?.page
+    /**
+     * La página "actual" es la que más espacio ocupa en la zona visible [visibleTop, visibleBottom]
+     * (la pantalla menos las barras).
+     */
+    fun currentPage(slots: List<PageSlot>, visibleTop: Float, visibleBottom: Float): Int? =
+        slots.maxByOrNull { visibleHeight(it, visibleTop, visibleBottom) }?.page
 
-    fun visibleHeight(slot: PageSlot, viewportHeightPx: Float): Float =
-        max(0f, min(slot.bottom, viewportHeightPx) - max(slot.top, 0f))
+    fun visibleHeight(slot: PageSlot, visibleTop: Float, visibleBottom: Float): Float =
+        max(0f, min(slot.bottom, visibleBottom) - max(slot.top, visibleTop))
 
     /**
      * Modo "por página": a qué página encajar al soltar el dedo. Si la página que más se ve es la

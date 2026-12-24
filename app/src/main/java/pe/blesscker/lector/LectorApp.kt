@@ -3,6 +3,7 @@ package pe.blesscker.lector
 import android.app.Application
 import android.content.Context
 import pe.blesscker.lector.core.files.FileAccess
+import pe.blesscker.lector.core.image.ImageToPdf
 import pe.blesscker.lector.core.pdf.PdfEngine
 import pe.blesscker.lector.core.pdf.androidx.AndroidxPdfEngine
 import pe.blesscker.lector.data.ReaderPrefs
@@ -12,6 +13,7 @@ class AppContainer(context: Context) {
     val files = FileAccess(context)
     val pdfEngine: PdfEngine = AndroidxPdfEngine(context)
     val readerPrefs = ReaderPrefs(context)
+    val imageToPdf = ImageToPdf(context)
 }
 
 class LectorApp : Application() {

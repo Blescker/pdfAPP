@@ -9,18 +9,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,6 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,23 +48,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -76,7 +83,10 @@ import pe.blesscker.lector.core.pdf.ScrollMode
 import pe.blesscker.lector.core.pdf.ViewportMath
 import pe.blesscker.lector.core.pdf.androidx.PdfPages
 import pe.blesscker.lector.core.pdf.androidx.rememberPdfPagesController
+import pe.blesscker.lector.ui.components.BottomAction
+import pe.blesscker.lector.ui.components.LectorTopBar
 import pe.blesscker.lector.ui.icons.LectorIcons
+import pe.blesscker.lector.ui.theme.LectorColors
 import pe.blesscker.lector.ui.theme.LectorTheme
 
 @Composable
@@ -95,11 +105,17 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
     val title by vm.title.collectAsState()
     val pageColor by vm.pageColor.collectAsState()
     val scrollMode by vm.scrollMode.collectAsState()
+    val appTheme by vm.appTheme.collectAsState()
     val currentPage by vm.currentPage.collectAsState()
     val fullscreen by vm.fullscreen.collectAsState()
     val c = LectorTheme.colors
+    val density = LocalDensity.current
 
-    SystemBarsEffect(hidden = fullscreen && state is ReaderState.Ready)
+    var showGoTo by rememberSaveable { mutableStateOf(false) }
+    var showAppearance by rememberSaveable { mutableStateOf(false) }
+    var showThumbs by rememberSaveable { mutableStateOf(false) }
+
+    SystemBarsEffect(hidden = fullscreen && state is ReaderState.Ready && !showThumbs)
     BackHandler(enabled = fullscreen) { vm.exitFullscreen() }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -110,20 +126,25 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
     }
 
     val controller = rememberPdfPagesController()
-    var showGoTo by rememberSaveable { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(c.surface2)) {
+    // Espacio de las barras. Arranca con una estimación y se corrige al medirlas; no cambia al
+    // ocultarlas (pantalla completa) para que la página no salte.
+    val statusPx = WindowInsets.statusBars.getTop(density)
+    val navPx = WindowInsets.navigationBars.getBottom(density)
+    var topBarPx by remember { mutableIntStateOf(0) }
+    var bottomBarPx by remember { mutableIntStateOf(0) }
+    val padTop = if (topBarPx > 0) topBarPx else statusPx + with(density) { 57.dp.roundToPx() }
+    val padBottom = if (bottomBarPx > 0) bottomBarPx else navPx + with(density) { 116.dp.roundToPx() }
+
+    Box(Modifier.fillMaxSize().background(readerBackground(pageColor, c))) {
         when (val s = state) {
             ReaderState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = c.accent)
             is ReaderState.Error -> ErrorMessage(s.message, onBack, Modifier.align(Alignment.Center))
-            is ReaderState.NeedsPassword -> {
-                Box(Modifier.fillMaxSize())
-                PasswordDialog(
-                    wrong = s.wrongPassword,
-                    onSubmit = { vm.open(it) },
-                    onCancel = onBack,
-                )
-            }
+            is ReaderState.NeedsPassword -> PasswordDialog(
+                wrong = s.wrongPassword,
+                onSubmit = { vm.open(it) },
+                onCancel = onBack,
+            )
             is ReaderState.Ready -> {
                 val start = remember(s) { vm.positionForNewView() }
                 PdfPages(
@@ -132,6 +153,8 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     scrollMode = scrollMode,
                     pageColor = pageColor,
                     initialPosition = start,
+                    contentPaddingTopPx = padTop,
+                    contentPaddingBottomPx = padBottom,
                     onTap = vm::toggleFullscreen,
                     onPageChanged = vm::onPageChanged,
                     onPosition = vm::onPosition,
@@ -147,16 +170,31 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
             exit = fadeOut() + slideOutVertically { -it },
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            ReaderTopBar(
+            var menu by remember { mutableStateOf(false) }
+            LectorTopBar(
                 title = title,
-                subtitle = ready?.let { "${it.doc.pageCount} páginas" },
-                pageColor = pageColor,
-                scrollMode = scrollMode,
-                showMenu = ready != null,
+                subtitle = ready?.let { "${it.doc.pageCount} " + if (it.doc.pageCount == 1) "página" else "páginas" },
                 onBack = onBack,
-                onPageColor = vm::setPageColor,
-                onScrollMode = vm::setScrollMode,
-            )
+                modifier = Modifier.onSizeChanged { if (it.height > 0) topBarPx = it.height },
+            ) {
+                if (ready != null) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(LectorIcons.More, "Más opciones", tint = c.text) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Ir a página") },
+                                leadingIcon = { Icon(LectorIcons.GoTo, null) },
+                                onClick = { menu = false; showGoTo = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Apariencia") },
+                                leadingIcon = { Icon(LectorIcons.Appearance, null) },
+                                onClick = { menu = false; showAppearance = true },
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         if (ready != null) {
@@ -172,11 +210,14 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     scrollMode = scrollMode,
                     pageColor = pageColor,
                     onSeek = controller::goToPage,
+                    onCounterClick = { showGoTo = true },
+                    onThumbnails = { showThumbs = true },
                     onToggleMode = {
                         vm.setScrollMode(if (scrollMode == ScrollMode.CONTINUOUS) ScrollMode.PAGE else ScrollMode.CONTINUOUS)
                     },
-                    onCycleColor = { vm.setPageColor(PageColor.entries[(pageColor.ordinal + 1) % PageColor.entries.size]) },
-                    onGoTo = { showGoTo = true },
+                    onToggleNight = { vm.setPageColor(if (pageColor == PageColor.NIGHT) PageColor.NORMAL else PageColor.NIGHT) },
+                    onAppearance = { showAppearance = true },
+                    modifier = Modifier.onSizeChanged { if (it.height > 0) bottomBarPx = it.height },
                 )
             }
             if (showGoTo) {
@@ -187,8 +228,40 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit) {
                     onDismiss = { showGoTo = false },
                 )
             }
+            if (showAppearance) {
+                AppearanceSheet(
+                    appTheme = appTheme,
+                    pageColor = pageColor,
+                    scrollMode = scrollMode,
+                    onAppTheme = vm::setAppTheme,
+                    onPageColor = vm::setPageColor,
+                    onScrollMode = vm::setScrollMode,
+                    onDismiss = { showAppearance = false },
+                )
+            }
+            if (showThumbs) {
+                val widthPx = with(density) { 132.dp.roundToPx() }
+                val cache = remember(ready) { vm.thumbnails(widthPx) }
+                if (cache != null) {
+                    ThumbnailsScreen(
+                        pageCount = ready.doc.pageCount,
+                        currentPage = currentPage,
+                        pageColor = pageColor,
+                        cache = cache,
+                        onPick = { controller.goToPage(it); showThumbs = false },
+                        onClose = { showThumbs = false },
+                    )
+                }
+            }
         }
     }
+}
+
+/** Fondo detrás de las hojas: acompaña al color de página para que no se vea un marco claro. */
+fun readerBackground(pageColor: PageColor, c: LectorColors): Color = when (pageColor) {
+    PageColor.NORMAL -> if (c.isDark) Color(0xFF0E0F10) else Color(0xFFDCDCD6)
+    PageColor.SEPIA -> if (c.isDark) Color(0xFF1E1A14) else Color(0xFFDDD3BC)
+    PageColor.NIGHT -> Color(0xFF0E0F10)
 }
 
 @Composable
@@ -209,73 +282,6 @@ private fun SystemBarsEffect(hidden: Boolean) {
     }
 }
 
-@Composable
-private fun ReaderTopBar(
-    title: String,
-    subtitle: String?,
-    pageColor: PageColor,
-    scrollMode: ScrollMode,
-    showMenu: Boolean,
-    onBack: () -> Unit,
-    onPageColor: (PageColor) -> Unit,
-    onScrollMode: (ScrollMode) -> Unit,
-) {
-    val c = LectorTheme.colors
-    var menu by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(c.surface)
-            .statusBarsPadding()
-            .height(56.dp)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) { Icon(LectorIcons.Back, "Volver", tint = c.text) }
-        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Serif),
-                color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.textMuted, maxLines = 1)
-            }
-        }
-        if (showMenu) {
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(LectorIcons.More, "Más opciones", tint = c.text) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    MenuHeader("Color de página")
-                    PageColor.entries.forEach { color ->
-                        DropdownMenuItem(
-                            text = { Text(color.label + if (color == pageColor) "  ✓" else "") },
-                            onClick = { onPageColor(color); menu = false },
-                        )
-                    }
-                    MenuHeader("Vista")
-                    ScrollMode.entries.forEach { mode ->
-                        DropdownMenuItem(
-                            text = { Text(mode.label + if (mode == scrollMode) "  ✓" else "") },
-                            onClick = { onScrollMode(mode); menu = false },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuHeader(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = LectorTheme.colors.textMuted,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-    )
-}
-
 val PageColor.label: String get() = when (this) {
     PageColor.NORMAL -> "Normal"
     PageColor.SEPIA -> "Sepia"
@@ -287,7 +293,7 @@ val ScrollMode.label: String get() = when (this) {
     ScrollMode.PAGE -> "Por página"
 }
 
-/** Barra inferior: "34 / 120", deslizador y acciones rápidas. */
+/** Barra inferior del mockup: "34 / 120", deslizador y Miniaturas · Vista · Nocturno · Apariencia. */
 @Composable
 fun PageBar(
     page: Int,
@@ -295,9 +301,12 @@ fun PageBar(
     scrollMode: ScrollMode,
     pageColor: PageColor,
     onSeek: (Int) -> Unit,
+    onCounterClick: () -> Unit,
+    onThumbnails: () -> Unit,
     onToggleMode: () -> Unit,
-    onCycleColor: () -> Unit,
-    onGoTo: () -> Unit,
+    onToggleNight: () -> Unit,
+    onAppearance: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val c = LectorTheme.colors
     var dragging by remember { mutableStateOf(false) }
@@ -305,61 +314,51 @@ fun PageBar(
     LaunchedEffect(page) { if (!dragging) dragValue = (page + 1).toFloat() }
     val shown = if (dragging) ViewportMath.sliderToPage(dragValue, pageCount) + 1 else page + 1
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(c.surface)
-            .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "$shown / $pageCount",
-                style = MaterialTheme.typography.labelMedium,
-                color = c.text,
-                modifier = Modifier.width(76.dp).testTag("page_counter"),
-            )
-            if (pageCount > 1) {
-                Slider(
-                    value = dragValue.coerceIn(1f, pageCount.toFloat()),
-                    onValueChange = { dragging = true; dragValue = it },
-                    onValueChangeFinished = {
-                        dragging = false
-                        onSeek(ViewportMath.sliderToPage(dragValue, pageCount))
-                    },
-                    valueRange = 1f..pageCount.toFloat(),
-                    colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.line),
-                    modifier = Modifier.weight(1f).testTag("page_slider"),
+    Column(modifier.fillMaxWidth().background(c.surface)) {
+        HorizontalDivider(color = c.line, thickness = 1.dp)
+        Column(Modifier.navigationBarsPadding().padding(horizontal = 10.dp, vertical = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(48.dp)) {
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface2)
+                        .clickable(onClickLabel = "Ir a página", onClick = onCounterClick)
+                        .testTag("page_counter")
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        "$shown / $pageCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.text,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                if (pageCount > 1) {
+                    Slider(
+                        value = dragValue.coerceIn(1f, pageCount.toFloat()),
+                        onValueChange = { dragging = true; dragValue = it },
+                        onValueChangeFinished = {
+                            dragging = false
+                            onSeek(ViewportMath.sliderToPage(dragValue, pageCount))
+                        },
+                        valueRange = 1f..pageCount.toFloat(),
+                        colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.line),
+                        modifier = Modifier.weight(1f).testTag("page_slider"),
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                BottomAction(LectorIcons.Grid, "Miniaturas", onThumbnails)
+                BottomAction(
+                    if (scrollMode == ScrollMode.CONTINUOUS) LectorIcons.Continuous else LectorIcons.SinglePage,
+                    scrollMode.label, onToggleMode,
                 )
-            } else {
-                Spacer(Modifier.weight(1f))
+                BottomAction(LectorIcons.Moon, "Nocturno", onToggleNight, selected = pageColor == PageColor.NIGHT)
+                BottomAction(LectorIcons.Appearance, "Apariencia", onAppearance, selected = pageColor == PageColor.SEPIA)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BarAction(
-                if (scrollMode == ScrollMode.CONTINUOUS) LectorIcons.Continuous else LectorIcons.SinglePage,
-                scrollMode.label, onToggleMode,
-            )
-            BarAction(
-                when (pageColor) {
-                    PageColor.NORMAL -> LectorIcons.Sun
-                    PageColor.SEPIA -> LectorIcons.Sepia
-                    PageColor.NIGHT -> LectorIcons.Moon
-                },
-                pageColor.label, onCycleColor,
-            )
-            BarAction(LectorIcons.GoTo, "Ir a página", onGoTo)
-        }
-    }
-}
-
-@Composable
-private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val c = LectorTheme.colors
-    TextButton(onClick = onClick, shape = RoundedCornerShape(14.dp), modifier = Modifier.height(44.dp)) {
-        Icon(icon, null, tint = c.text, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.text)
     }
 }
 
@@ -431,4 +430,24 @@ fun ErrorMessage(message: String, onBack: () -> Unit, modifier: Modifier = Modif
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = onBack) { Text("Volver") }
     }
+}
+
+/** Opción seleccionable con borde de acento (usada en Apariencia). */
+@Composable
+internal fun ChoiceCard(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val c = LectorTheme.colors
+    Box(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) c.accentSoft else c.surface2)
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.line, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }

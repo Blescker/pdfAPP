@@ -15,9 +15,16 @@ class ViewportMathTest {
 
     @Test fun currentPageIsMostVisible() {
         val slots = listOf(PageSlot(3, -900f, 300f), PageSlot(4, 320f, 1500f))
-        assertEquals(4, ViewportMath.currentPage(slots, 2000f))
-        assertEquals(3, ViewportMath.currentPage(listOf(PageSlot(3, -100f, 1700f), PageSlot(4, 1720f, 3000f)), 2000f))
-        assertNull(ViewportMath.currentPage(emptyList(), 2000f))
+        assertEquals(4, ViewportMath.currentPage(slots, 0f, 2000f))
+        assertEquals(3, ViewportMath.currentPage(listOf(PageSlot(3, -100f, 1700f), PageSlot(4, 1720f, 3000f)), 0f, 2000f))
+        assertNull(ViewportMath.currentPage(emptyList(), 0f, 2000f))
+    }
+
+    @Test fun barsAreNotCountedAsVisible() {
+        // La página 0 asoma bajo la barra superior (0..200); la 1 llena el resto.
+        val slots = listOf(PageSlot(0, -1500f, 600f), PageSlot(1, 620f, 2700f))
+        assertEquals(0, ViewportMath.currentPage(slots, 0f, 1000f))
+        assertEquals(1, ViewportMath.currentPage(slots, 400f, 2400f))
     }
 
     @Test fun snapGoesForwardAfterSmallSwipe() {

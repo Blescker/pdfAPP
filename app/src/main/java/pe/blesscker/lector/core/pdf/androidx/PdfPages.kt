@@ -10,7 +10,6 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,6 +47,16 @@ internal class LectorPdfView(context: Context, onSingleTap: () -> Unit) : PdfVie
         if (event != null) tapDetector.onTouchEvent(event)
         return super.onTouchEvent(event)
     }
+
+    // Valores ya aplicados, para no reconfigurar el visor en cada recomposición.
+    var appliedColor: PageColor? = null
+    var appliedSpacing = -1
+    var appliedPadTop = -1
+    var appliedPadBottom = -1
+
+    val visibleTop get() = paddingTop.toFloat()
+    val visibleBottom get() = (height - paddingBottom).toFloat()
+    val visibleCenterY get() = (visibleTop + visibleBottom) / 2f
 }
 
 /**
@@ -72,10 +81,9 @@ class PdfPagesController internal constructor() {
     fun snapshot(): ReadingPosition? {
         val v = view ?: return null
         if (v.width == 0 || pageCount == 0) return null
-        val slots = lastSlots
-        val page = ViewportMath.currentPage(slots, v.height.toFloat()) ?: return null
+        val page = ViewportMath.currentPage(lastSlots, v.visibleTop, v.visibleBottom) ?: return null
         val rect = lastRects[page] ?: return null
-        val center = v.viewToPdfPoint(v.width / 2f, v.height / 2f)
+        val center = v.viewToPdfPoint(v.width / 2f, v.visibleCenterY)
         val viewportW = (v.width - v.paddingLeft - v.paddingRight).toFloat()
         val rel = if (viewportW > 0) rect.width() / viewportW else 1f
         return if (center != null && center.pageNum == page) {
@@ -99,7 +107,7 @@ class PdfPagesController internal constructor() {
         val vw = (v.width - v.paddingLeft - v.paddingRight).toFloat()
         val vh = (v.height - v.paddingTop - v.paddingBottom).toFloat()
         return if (continuous) ViewportMath.fitWidthZoom(vw, wPt)
-        else ViewportMath.fitPageZoom(vw, vh, wPt, hPt) * 0.98f
+        else ViewportMath.fitPageZoom(vw, vh, wPt, hPt) * 0.97f
     }
 
     internal fun applyMode(newMode: ScrollMode) {
@@ -119,8 +127,10 @@ fun rememberPdfPagesController(): PdfPagesController = remember { PdfPagesContro
 /**
  * Las páginas del PDF. Recibe un [PdfDoc] del [AndroidxPdfEngine].
  *
+ * @param contentPaddingTopPx / [contentPaddingBottomPx] espacio de las barras: la página se
+ *   acomoda entre ellas y al desplazar pasa por detrás.
  * @param initialPosition dónde abrir (última posición guardada), o null para empezar arriba.
- * @param onPosition se llama cada vez que cambia la vista; el que llama decide cuándo guardar.
+ * @param onPosition se llama cuando cambia la vista; quien llama decide cuándo guardar.
  */
 @Composable
 fun PdfPages(
@@ -129,6 +139,8 @@ fun PdfPages(
     scrollMode: ScrollMode,
     pageColor: PageColor,
     initialPosition: ReadingPosition?,
+    contentPaddingTopPx: Int,
+    contentPaddingBottomPx: Int,
     onTap: () -> Unit,
     onPageChanged: (Int) -> Unit,
     onPosition: (ReadingPosition) -> Unit,
@@ -138,8 +150,10 @@ fun PdfPages(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnPage by rememberUpdatedState(onPageChanged)
     val currentOnPosition by rememberUpdatedState(onPosition)
-    val spacingPx = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val pageModeSpacingPx = with(LocalDensity.current) { 24.dp.roundToPx() }
+    val density = LocalDensity.current
+    val spacingPx = with(density) { 8.dp.roundToPx() }
+    val pageModeSpacingPx = with(density) { 24.dp.roundToPx() }
+    val sidePx = with(density) { 6.dp.roundToPx() }
 
     // Tamaño de la página guardada, para fijar el zoom antes de pintar y evitar un salto.
     var restoreWidthPt by remember(doc) { mutableIntStateOf(0) }
@@ -150,7 +164,6 @@ fun PdfPages(
         }
     }
     val ready = initialPosition == null || initialPosition.page >= doc.pageCount || restoreWidthPt > 0
-
     if (!ready) return
 
     AndroidView(
@@ -159,14 +172,26 @@ fun PdfPages(
             LectorPdfView(context) { currentOnTap() }.apply {
                 // La posición la guardamos nosotros (por documento); evitamos que PdfView pelee.
                 isSaveEnabled = false
-                verticalAlignment = PdfView.VERTICAL_ALIGNMENT_TOP
+                clipToPadding = false
+                // Una hoja más corta que la pantalla queda centrada, no pegada arriba.
+                verticalAlignment = PdfView.VERTICAL_ALIGNMENT_CENTER
+                setPadding(sidePx, contentPaddingTopPx, sidePx, contentPaddingBottomPx)
+                appliedPadTop = contentPaddingTopPx
+                appliedPadBottom = contentPaddingBottomPx
+                // Invisible hasta que la primera página esté pintada y en su sitio: sin saltos.
+                alpha = 0f
                 controller.view = this
                 controller.pageCount = doc.pageCount
+                controller.mode = scrollMode
 
                 var gestureStartPage = 0
                 var gestureStartScrollY = 0
                 var snapping = false
                 var restored = initialPosition == null
+
+                fun reveal() {
+                    if (alpha < 1f) animate().alpha(1f).setDuration(160).start()
+                }
 
                 addOnViewportChangedListener(object : PdfView.OnViewportChangedListener {
                     override fun onViewportChanged(
@@ -176,15 +201,19 @@ fun PdfPages(
                         zoomLevel: Float,
                     ) {
                         val slots = ArrayList<PageSlot>(pageLocations.size())
-                        controller.lastRects.clear()
                         for (i in 0 until pageLocations.size()) {
                             val r = pageLocations.valueAt(i)
                             val page = pageLocations.keyAt(i)
                             slots += PageSlot(page, r.top, r.bottom)
-                            controller.lastRects[page] = RectF(r)
+                            val saved = controller.lastRects[page]
+                            if (saved == null) controller.lastRects[page] = RectF(r) else saved.set(r)
+                        }
+                        // Solo guardamos las páginas visibles.
+                        if (controller.lastRects.size > slots.size) {
+                            controller.lastRects.keys.retainAll(slots.map { it.page }.toSet())
                         }
                         controller.lastSlots = slots
-                        ViewportMath.currentPage(slots, height.toFloat())?.let { page ->
+                        ViewportMath.currentPage(slots, visibleTop, visibleBottom)?.let { page ->
                             if (page != controller.currentPage) {
                                 controller.currentPage = page
                                 currentOnPage(page)
@@ -199,6 +228,7 @@ fun PdfPages(
                         when (newState) {
                             PdfView.GESTURE_STATE_INTERACTING -> {
                                 restored = true
+                                reveal()
                                 gestureStartPage = controller.currentPage
                                 gestureStartScrollY = scrollY
                             }
@@ -212,11 +242,11 @@ fun PdfPages(
                                     startPage = gestureStartPage,
                                     mostVisiblePage = controller.currentPage,
                                     scrollDeltaPx = (scrollY - gestureStartScrollY).toFloat(),
-                                    viewportHeightPx = height.toFloat(),
+                                    viewportHeightPx = visibleBottom - visibleTop,
                                     pageCount = doc.pageCount,
                                 )
                                 val rect = controller.lastRects[target]
-                                val centered = rect != null && abs(rect.centerY() - height / 2f) < 2f
+                                val centered = rect != null && abs(rect.centerY() - visibleCenterY) < 2f
                                 if (!centered) {
                                     snapping = true
                                     scrollToPage(target)
@@ -227,15 +257,16 @@ fun PdfPages(
                 })
 
                 addOnFirstContentLoadListener {
-                    // Comprobación: si la restauración temprana no llegó, se repite una vez.
                     val p = initialPosition
-                    if (p != null && abs(controller.currentPage - p.page) > 0) {
+                    if (p != null && controller.currentPage != p.page) {
+                        // La restauración temprana no llegó a tiempo: se repite una vez.
                         scrollTo(p)
                     } else if (p == null && controller.mode == ScrollMode.PAGE) {
                         controller.zoomFor(0, continuous = false)?.let { zoom = it.coerceIn(minZoom, maxZoom) }
                         scrollToPage(0)
                     }
                     restored = true
+                    post { reveal() }
                     controller.snapshot()?.let { currentOnPosition(it) }
                 }
 
@@ -247,22 +278,33 @@ fun PdfPages(
                         zoom = (p.zoomRelative * vw / restoreWidthPt).coerceIn(minZoom, maxZoom)
                         scrollTo(p)
                     }
+                    // Por si el documento tarda: que nunca se quede invisible.
+                    postDelayed({ reveal() }, 1200)
                 }
             }
         },
         update = { view ->
             controller.applyMode(scrollMode)
-            view.verticalPageSpacing = if (scrollMode == ScrollMode.PAGE) pageModeSpacingPx else spacingPx
-            view.applyPageColor(pageColor)
+            val spacing = if (scrollMode == ScrollMode.PAGE) pageModeSpacingPx else spacingPx
+            if (view.appliedSpacing != spacing) {
+                view.appliedSpacing = spacing
+                view.verticalPageSpacing = spacing
+            }
+            if (view.appliedPadTop != contentPaddingTopPx || view.appliedPadBottom != contentPaddingBottomPx) {
+                view.appliedPadTop = contentPaddingTopPx
+                view.appliedPadBottom = contentPaddingBottomPx
+                view.setPadding(sidePx, contentPaddingTopPx, sidePx, contentPaddingBottomPx)
+            }
+            if (view.appliedColor != pageColor) {
+                view.appliedColor = pageColor
+                view.applyPageColor(pageColor)
+            }
         },
         onRelease = { view ->
+            view.animate().cancel()
             if (controller.view === view) controller.view = null
         },
     )
-
-    DisposableEffect(controller) {
-        onDispose { controller.view = null }
-    }
 }
 
 private fun PdfView.scrollTo(p: ReadingPosition) {
@@ -270,9 +312,6 @@ private fun PdfView.scrollTo(p: ReadingPosition) {
 }
 
 private fun View.applyPageColor(color: PageColor) {
-    val wanted = color.name
-    if (tag == wanted) return
-    tag = wanted
     val matrix = PageColorMatrices.forColor(color)
     if (matrix == null) {
         setLayerType(View.LAYER_TYPE_NONE, null)

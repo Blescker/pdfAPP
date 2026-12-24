@@ -15,6 +15,9 @@ import pe.blesscker.lector.core.pdf.ReadingPosition
 import pe.blesscker.lector.core.pdf.ScrollMode
 import java.security.MessageDigest
 
+/** Tema de la app (no del PDF). */
+enum class AppTheme { SYSTEM, LIGHT, DARK }
+
 private val Context.readerStore: DataStore<Preferences> by preferencesDataStore(name = "lector")
 
 /**
@@ -32,6 +35,12 @@ class ReaderPrefs(private val context: Context) {
         prefs[SCROLL_MODE]?.let { runCatching { ScrollMode.valueOf(it) }.getOrNull() } ?: ScrollMode.CONTINUOUS
     }
 
+    val appTheme: Flow<AppTheme> = store.data.map { prefs ->
+        prefs[APP_THEME]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() } ?: AppTheme.SYSTEM
+    }
+
+    suspend fun setAppTheme(theme: AppTheme) = store.edit { it[APP_THEME] = theme.name }
+
     suspend fun setPageColor(color: PageColor) = store.edit { it[PAGE_COLOR] = color.name }
 
     suspend fun setScrollMode(mode: ScrollMode) = store.edit { it[SCROLL_MODE] = mode.name }
@@ -47,6 +56,7 @@ class ReaderPrefs(private val context: Context) {
     companion object {
         private val PAGE_COLOR = stringPreferencesKey("page_color")
         private val SCROLL_MODE = stringPreferencesKey("scroll_mode")
+        private val APP_THEME = stringPreferencesKey("app_theme")
 
         fun documentKey(uri: String): String {
             val digest = MessageDigest.getInstance("SHA-256").digest(uri.toByteArray())

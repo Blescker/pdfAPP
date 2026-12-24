@@ -64,7 +64,7 @@ fun LectorNavHost(incoming: Flow<Uri>) {
             arguments = listOf(navArgument("uri") { type = NavType.StringType }),
         ) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
-            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() })
+            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenPdf = { nav.openSingle(Routes.reader(it)) })
         }
     }
 }

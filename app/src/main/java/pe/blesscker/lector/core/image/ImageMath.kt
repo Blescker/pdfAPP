@@ -33,6 +33,12 @@ object ImageMath {
         return if (excess <= 0f) 0f else offset.coerceIn(-excess, excess)
     }
 
+    /** Tamaño visible tras girar [degrees] (múltiplo de 90): con 90/270 se intercambian lados. */
+    fun rotatedSize(w: Float, h: Float, degrees: Int): Pair<Float, Float> {
+        val d = ((degrees % 360) + 360) % 360
+        return if (d == 90 || d == 270) h to w else w to h
+    }
+
     const val MIN_ZOOM = 1f
     const val MAX_ZOOM = 8f
     const val DOUBLE_TAP_ZOOM = 2.5f

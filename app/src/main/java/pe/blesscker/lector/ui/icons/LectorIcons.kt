@@ -26,6 +26,19 @@ object LectorIcons {
 
     val Back = icon("Back", "M15 18l-6-6 6-6")
     val Close = icon("Close", "M6 6l12 12M18 6L6 18")
+    val Grid = icon(
+        "Grid",
+        "M5 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1z",
+        "M14 4h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1z",
+        "M5 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z",
+        "M14 13h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1z",
+    )
+    val Appearance = icon("Appearance", "M4 19l5-14h2l5 14", "M6.5 13h7", "M17 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0 -5z M19.5 12v3")
+    val RotateRight = icon("RotateRight", "M20 12a8 8 0 1 1 -2.3 -5.7", "M20 4v4h-4")
+    val RotateLeft = icon("RotateLeft", "M4 12a8 8 0 1 0 2.3 -5.7", "M4 4v4h4")
+    val Share = icon("Share", "M18 3.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0 -5z", "M6 9.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0 -5z", "M18 15.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0 -5z", "M8.2 10.8l7.6 -4.1M8.2 13.2l7.6 4.1")
+    val Info = icon("Info", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0 -18z", "M12 11v5M12 7.5v.01")
+    val ToPdf = icon("ToPdf", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M12 11v6M9 14l3 3 3-3")
     val More = icon(
         "More",
         "M12 3.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0 -3.6z",

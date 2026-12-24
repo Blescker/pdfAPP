@@ -58,3 +58,26 @@ El agente anota aquí qué quedó en cada fase y cómo probarlo.
 - En teléfonos con Android 11/12 sin la actualización de extensiones de SDK nivel 13, androidx.pdf usa un renderizador de respaldo que **no abre PDF con contraseña** (mostrará error).
 - La barra superior se superpone al borde superior de la primera página (como en el mockup); en pantalla completa desaparece.
 - El APK debug pesa ~42 MB (Compose sin minificar); el release minificado pesa ~4.4 MB.
+
+## Correcciones tras la primera prueba (v0.2)
+
+Lo que reportó el dueño y lo que se cambió:
+
+- **La barra superior tapaba la página.** Ahora el visor reserva el espacio de las barras (padding del PdfView
+  con `clipToPadding=false`): la hoja entera se ve sin tener que ocultarlas. Al tocar, se ocultan y queda pantalla completa.
+- **Un PDF de una hoja quedaba pegado arriba.** El contenido corto se centra en vertical.
+- **Lag al desplazar y al abrir.** El guardado de posición ya no relanza una corrutina por fotograma (se guarda cada 700 ms
+  como máximo), los ajustes del PdfView solo se aplican cuando cambian y el documento aparece con un fundido corto en vez
+  de mostrarse saltando de zoom. Al arrastrar rápido, androidx.pdf puede mostrar un momento la página en baja resolución.
+- **No se veían las opciones.** Barra inferior como el mockup: contador `N / total` (toca para ir a una página), deslizador
+  y **Miniaturas · Continua/Por página · Nocturno · Apariencia**. El panel **Apariencia** tiene: color de página
+  (Normal/Sepia/Nocturno), vista y **tema de la app (Sistema/Claro/Oscuro)**, que se recuerda.
+- **Miniaturas:** cuadrícula con la página actual marcada; toca una para saltar.
+- **Imágenes:** girar a la izquierda/derecha, **convertir a PDF** (hoja A4 con margen o del tamaño de la imagen; se guarda una
+  copia nueva con el selector del sistema y luego se ofrece abrirla), compartir y detalles (nombre, resolución, tamaño, tipo).
+  El PDF se escribe con un generador propio mínimo (JPEG incrustado, sin dependencias).
+
+Pruebas: 33 unitarias/UI (nuevas: estructura del PDF generado y su tabla xref, tamaños de hoja, giro de imagen, barras no
+cuentan como zona visible). Manifest combinado: sin INTERNET.
+
+APK: `Lector-0.2.apk` en la raíz del proyecto (instala encima de la 0.1).
