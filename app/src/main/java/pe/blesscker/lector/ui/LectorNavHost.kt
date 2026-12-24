@@ -23,6 +23,14 @@ import pe.blesscker.lector.ui.image.ImageViewerScreen
 import pe.blesscker.lector.ui.reader.ReaderScreen
 import pe.blesscker.lector.ui.settings.SettingsScreen
 import pe.blesscker.lector.ui.text.TextViewerScreen
+import pe.blesscker.lector.ui.tools.MergeScreen
+import pe.blesscker.lector.ui.tools.PdfToolScreen
+import pe.blesscker.lector.ui.tools.ToolJobHost
+import pe.blesscker.lector.ui.tools.ToolMode
+import pe.blesscker.lector.ui.tools.ToolsScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 
 object Routes {
     const val HOME = "home"
@@ -31,6 +39,11 @@ object Routes {
     const val TEXT = "text?uri={uri}"
     const val FOLDER = "folder?tree={tree}&name={name}"
     const val SETTINGS = "settings"
+    const val TOOLS = "tools"
+    const val MERGE = "tools/merge"
+    const val TOOL = "tool?mode={mode}&uri={uri}&page={page}"
+    fun tool(mode: ToolMode, uri: Uri, page: Int = -1) =
+        "tool?mode=${mode.name}&uri=" + Uri.encode(uri.toString()) + "&page=$page"
     fun reader(uri: Uri) = "reader?uri=" + Uri.encode(uri.toString())
     fun image(uri: Uri) = "image?uri=" + Uri.encode(uri.toString())
     fun text(uri: Uri) = "text?uri=" + Uri.encode(uri.toString())
@@ -79,13 +92,39 @@ fun LectorNavHost(incoming: Flow<Uri>) {
 
     val uriArg = listOf(navArgument("uri") { type = NavType.StringType })
 
+    Box(Modifier.fillMaxSize()) {
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpen = ::open,
                 onOpenFolder = { nav.navigate(Routes.folder(it.treeUri, it.name)) { launchSingleTop = true } },
                 onSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+                onTools = { nav.navigate(Routes.TOOLS) { launchSingleTop = true } },
             )
+        }
+        composable(Routes.TOOLS) {
+            ToolsScreen(
+                onBack = { nav.popBackStack() },
+                onMerge = { nav.navigate(Routes.MERGE) { launchSingleTop = true } },
+                onTool = { mode, uri -> nav.navigate(Routes.tool(mode, uri)) { launchSingleTop = true } },
+                onOpen = ::open,
+            )
+        }
+        composable(Routes.MERGE) {
+            MergeScreen(onBack = { nav.popBackStack() })
+        }
+        composable(
+            Routes.TOOL,
+            arguments = listOf(
+                navArgument("mode") { type = NavType.StringType },
+                navArgument("uri") { type = NavType.StringType },
+                navArgument("page") { type = NavType.IntType; defaultValue = -1 },
+            ),
+        ) { entry ->
+            val mode = runCatching { ToolMode.valueOf(entry.arguments?.getString("mode").orEmpty()) }.getOrDefault(ToolMode.EXPORT)
+            val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
+            val page = entry.arguments?.getInt("page") ?: -1
+            PdfToolScreen(uri = uri, mode = mode, currentPage = page, onBack = { nav.popBackStack() })
         }
         composable(
             Routes.FOLDER,
@@ -103,7 +142,12 @@ fun LectorNavHost(incoming: Flow<Uri>) {
         }
         composable(Routes.READER, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
-            ReaderScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenDocument = { scope.launch { open(it) } })
+            ReaderScreen(
+                uri = uri,
+                onBack = { nav.popBackStack() },
+                onOpenDocument = { scope.launch { open(it) } },
+                onExportImages = { page -> nav.navigate(Routes.tool(ToolMode.EXPORT, uri, page)) { launchSingleTop = true } },
+            )
         }
         composable(Routes.IMAGE, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
@@ -113,6 +157,9 @@ fun LectorNavHost(incoming: Flow<Uri>) {
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
             TextViewerScreen(uri = uri, onBack = { nav.popBackStack() })
         }
+    }
+    // Progreso de Herramientas encima de todo: el trabajo sigue aunque se cambie de pantalla.
+    ToolJobHost(c.toolJobs, onOpen = { scope.launch { open(it) } })
     }
 }
 

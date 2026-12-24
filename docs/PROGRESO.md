@@ -231,3 +231,43 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - La detección de la línea depende de cómo esté hecho el PDF: en un escaneo (imagen) no hay líneas que detectar; se usa la posición por defecto.
 - En la pantalla Firmar la página se ve sin las anotaciones que tenga (androidx.pdf no las dibuja); el PDF guardado sí las conserva.
 - Pendiente pequeño del lector: en modo Página la hoja queda unos píxeles corrida a la derecha (no se corta).
+
+## v0.7: Fase 7, Herramientas (2026-12-24)
+
+### Qué quedó
+- Inicio → ícono de **Herramientas** (arriba, junto a Ajustes). Tarjetas: Unir, Dividir, Rotar, Comprimir, Reordenar, Imágenes a PDF,
+  Exportar imágenes y Escanear (este último llega en la Fase 8). Aviso: "Todo se hace en tu teléfono. Nada se sube a internet."
+- **Unir PDF**: Añadir PDF (varios a la vez), mantener pulsado y arrastrar para ordenar, quitar con ✕. Si uno tiene contraseña la pide.
+  Guarda "nombre (unido).pdf" donde elijas.
+- **Dividir**: por rangos ("1-3, 5, 8-") o cada N páginas, con vista previa de cuántos PDF salen. Eliges la carpeta y se crea
+  un PDF por parte: "nombre (págs 1-3).pdf", "nombre (pág 5).pdf".
+- **Rotar / Reordenar páginas**: cuadrícula de miniaturas. Tocar elige (o "Todas"), mantener pulsado arrastra. Girar izq./der.
+  (sin elegir nada gira todas), Borrar, Deshacer todo. "Guardar copia" → "nombre (girado|ordenado).pdf".
+- **Comprimir**: Baja / Media / Alta. Recodifica las fotos a JPEG y las achica (2400 / 1600 / 1100 px de lado mayor); el texto no cambia.
+  Al terminar muestra "Antes X, ahora Y (N % menos)". Si no se gana nada, lo dice.
+- **Exportar como imagen**: desde Herramientas o desde el lector (⋮ → Exportar como imagen, que ofrece "Esta página").
+  Todas / Esta página / Rango, PNG o JPG, 150 o 300 ppp, carpeta elegida. Archivos "nombre - página 01.png".
+- Todo corre en segundo plano con una tarjeta de progreso y **Cancelar** (si cancelas se borra lo a medio hacer).
+  Al terminar: "Listo" con **Abrir** cuando hay un PDF nuevo. **El original nunca se toca.**
+
+### Pruebas
+- Nuevas: rangos de páginas (parseo, errores, cada N, nombres), mover en listas, giros, niveles de compresión, tamaño de exportación;
+  PdfBox (unir en orden y con fuente cifrada, extraer, reordenar con giros, compresión que achica una foto y conserva la transparencia,
+  imágenes chicas intactas, cancelar); UI (cuadrícula de herramientas, Unir necesita 2 PDF, progreso con Cancelar, "Listo" con Abrir).
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK. Manifest combinado: sin INTERNET ni ACCESS_NETWORK_STATE.
+- En el emulador con un PDF de 8 págs y 12,4 MB: Comprimir Media → 245 KB y se abre bien; Reordenar (arrastrar, borrar, girar) →
+  copia con el orden y giro correctos; Exportar 8 JPG a 150 ppp (1240×1755); Dividir "1-3,5,7-" → 3 PDF; Unir 2 → 4 págs.
+
+### Cómo probarlo
+1. Herramientas → Comprimir → elige un PDF con fotos → Media → mira el antes/después y abre el resultado.
+2. Herramientas → Reordenar → arrastra una página, borra otra, gira una → Guardar copia → ábrela.
+3. Herramientas → Unir → añade 2 o 3 PDF, cambia el orden arrastrando → Unir.
+4. Herramientas → Dividir → "1-2, 3-" → elige una carpeta (no la raíz) → revisa los archivos.
+5. En el lector: ⋮ → Exportar como imagen → Esta página → PNG → carpeta.
+6. Empieza a comprimir un PDF grande y toca Cancelar.
+
+### Límites conocidos
+- Comprimir solo actúa sobre fotos; un PDF de puro texto casi no baja. Fuentes incrustadas no se tocan.
+- Lo que sale de **Unir** y **Dividir** queda sin contraseña aunque la fuente la tuviera; Reordenar/Girar/Comprimir conservan la protección.
+- Android no deja elegir la raíz del almacenamiento ni "Descargas" entera como carpeta de destino: crea o elige una subcarpeta.
+- Escanear y el lienzo de "Imágenes a PDF" llegan en la Fase 8 (por ahora Imágenes a PDF abre una imagen y la pasa a PDF como antes).

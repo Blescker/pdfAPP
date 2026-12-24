@@ -92,4 +92,12 @@ object LectorIcons {
     val ChevronLeft = icon("ChevronLeft", "M15 6l-6 6 6 6")
     val Signature = icon("Signature", "M3 16c2.5 0 3.5-8 6-8 2 0 0 8 3 8 2 0 2.5-3 4.5-3 1.5 0 2 2 4.5 2", "M3 20h18")
     val Trash = icon("Trash", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
+    val Tools = icon("Tools", "M14.7 6.3a4 4 0 0 0 -5.4 5.4L4 17v3h3l5.3 -5.3a4 4 0 0 0 5.4 -5.4l-2.5 2.5 -2.4 -.6 -.6 -2.4z")
+    val Merge = icon("Merge", "M4 3h6a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1H4a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z", "M14 10h6a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-9a1 1 0 0 1 1 -1z")
+    val Split = icon("Split", "M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z", "M4 12h2M9 12h2M14 12h2M19 12h1")
+    val Compress = icon("Compress", "M8 4l4 4 4-4M8 20l4-4 4 4M4 12h16")
+    val Reorder = icon("Reorder", "M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3")
+    val Export = icon("Export", "M12 3v12M7 8l5-5 5 5M5 15v5h14v-5")
+    val Camera = icon("Camera", "M4 8h3l2-3h6l2 3h3v11H4z", "M12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0 -7z")
+    val DragHandle = icon("DragHandle", "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01")
 }

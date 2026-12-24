@@ -99,7 +99,12 @@ import pe.blesscker.lector.ui.theme.LectorColors
 import pe.blesscker.lector.ui.theme.LectorTheme
 
 @Composable
-fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {}) {
+fun ReaderScreen(
+    uri: Uri,
+    onBack: () -> Unit,
+    onOpenDocument: (Uri) -> Unit = {},
+    onExportImages: (page: Int) -> Unit = {},
+) {
     val context = LocalContext.current
     val vm: ReaderViewModel = viewModel(
         key = uri.toString(),
@@ -274,6 +279,12 @@ fun ReaderScreen(uri: Uri, onBack: () -> Unit, onOpenDocument: (Uri) -> Unit = {
                                 leadingIcon = { Icon(LectorIcons.Signature, null) },
                                 onClick = { menu = false; signing = true },
                                 modifier = Modifier.testTag("open_sign"),
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Exportar como imagen") },
+                                leadingIcon = { Icon(LectorIcons.Export, null) },
+                                onClick = { menu = false; onExportImages(currentPage) },
+                                modifier = Modifier.testTag("open_export"),
                             )
                             DropdownMenuItem(
                                 text = { Text("Compartir") },
@@ -504,7 +515,7 @@ fun PageBar(
 }
 
 @Composable
-private fun PasswordDialog(wrong: Boolean, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
+internal fun PasswordDialog(wrong: Boolean, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }

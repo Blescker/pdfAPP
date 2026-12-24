@@ -86,6 +86,7 @@ fun HomeScreen(
     onOpen: suspend (Uri) -> Boolean,
     onOpenFolder: (FolderEntity) -> Unit,
     onSettings: () -> Unit,
+    onTools: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val c = context.appContainer
@@ -136,6 +137,7 @@ fun HomeScreen(
                 onOpenDoc = ::openDoc,
                 onPick = { pick.launch(OPENABLE_TYPES) },
                 onSettings = onSettings,
+                onTools = onTools,
                 onToggleFavorite = vm::toggleFavorite,
                 onRemoveRecent = vm::removeFromRecents,
                 onShare = { ShareIntents.share(context, Uri.parse(it.uri), it.mimeType, it.name) },
@@ -163,6 +165,7 @@ class HomeActions(
     val onOpenDoc: (DocumentEntity) -> Unit = {},
     val onPick: () -> Unit = {},
     val onSettings: () -> Unit = {},
+    val onTools: () -> Unit = {},
     val onToggleFavorite: (DocumentEntity) -> Unit = {},
     val onRemoveRecent: (DocumentEntity) -> Unit = {},
     val onShare: (DocumentEntity) -> Unit = {},
@@ -198,6 +201,9 @@ fun HomeContent(
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
                     color = c.text,
                 )
+                IconButton(onClick = actions.onTools, modifier = Modifier.size(48.dp).testTag("open_tools")) {
+                    Icon(LectorIcons.Tools, "Herramientas", tint = c.text)
+                }
                 IconButton(onClick = actions.onSettings, modifier = Modifier.size(48.dp)) {
                     Icon(LectorIcons.Settings, "Ajustes", tint = c.text)
                 }

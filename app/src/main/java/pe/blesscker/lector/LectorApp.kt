@@ -15,6 +15,9 @@ import pe.blesscker.lector.core.pdf.pdfbox.DisplayCopies
 import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxAnnotations
 import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxSigning
 import pe.blesscker.lector.data.signatures.SignatureStore
+import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxTools
+import pe.blesscker.lector.core.tools.PageExport
+import pe.blesscker.lector.core.tools.ToolJobs
 
 /** Inyección manual: un contenedor con las piezas compartidas de la app. */
 class AppContainer(context: Context) {
@@ -29,6 +32,9 @@ class AppContainer(context: Context) {
     val displayCopies = DisplayCopies(context)
     val pdfSigning = PdfBoxSigning(context, pdfAnnotations)
     val signatures = SignatureStore(context)
+    val pdfTools = PdfBoxTools(context)
+    val pageExport = PageExport(context, pdfEngine)
+    val toolJobs = ToolJobs()
 }
 
 class LectorApp : Application() {
