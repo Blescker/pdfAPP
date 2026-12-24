@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash con androidx.core:core-splashscreen. En el Manifest: android:theme="@style/Theme.Lector.Splash" en la Activity.
+     En MainActivity.onCreate, antes de super.onCreate: installSplashScreen() -->
+<resources>
+    <style name="Theme.Lector.Splash" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/splash_fondo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.Lector</item>
+    </style>
+</resources>

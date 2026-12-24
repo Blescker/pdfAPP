@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar en el documento</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+.light{--bg:#F6F6F3;--sf:#FFFFFF;--sf2:#ECECE8;--tx:#1B1C1E;--mu:#5C6066;--ln:#DEDED9;--ac:#0F766E;--acs:#D7EEEB;--pg:#FFFFFF;--pl:#C9CCD1}
+.dark{--bg:#121314;--sf:#1C1D20;--sf2:#26282B;--tx:#ECECEC;--mu:#A3A7AD;--ln:#2E3034;--ac:#5CCFC2;--acs:#173A37;--pg:#2A2C30;--pl:#4A4E55}
+a{color:#0F766E}a:hover{color:#0B5A54}
+</style>
+<div style="width:900px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#E9E9E5">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Claro</div>
+<div class="light" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 10px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Cerrar búsqueda" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<label style="flex:1;display:flex;align-items:center;height:44px;padding:0 12px;border-radius:12px;background:var(--sf2)"><span style="position:absolute;left:-9999px">Buscar en el documento</span><input value="calibración" style="border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);flex:1;min-width:0;outline:none"><span style="font-size:13px;color:var(--mu);white-space:nowrap">2 de 9</span></label>
+<button aria-label="Resultado anterior" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+<button aria-label="Resultado siguiente" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+<div style="flex:1;overflow:hidden;padding:16px 14px 0;background:var(--sf2)">
+<div style="background:var(--pg);border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:24px;display:flex;flex-direction:column;gap:10px;font-family:Georgia,serif">
+<div style="font-size:13px;font-weight:700">3.2 Calibración anual</div>
+<div style="font-size:11.5px;line-height:1.6">La <mark style="background:var(--acs);color:var(--tx);border-radius:2px;outline:1.5px solid var(--ac)">calibración</mark> del frenómetro y del alineador se hace al menos una vez al año, con un laboratorio acreditado.</div>
+<div style="font-size:11.5px;line-height:1.6">El certificado de <mark style="background:var(--acs);color:var(--tx);border-radius:2px">calibración</mark> se archiva en la carpeta del equipo y se muestra cuando lo pida la autoridad.</div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:5px;background:var(--pl);border-radius:2px"></div><div style="height:5px;width:80%;background:var(--pl);border-radius:2px"></div></div>
+</div>
+</div>
+<div style="background:var(--sf);border-top:1px solid var(--ln);border-radius:20px 20px 0 0;margin-top:-20px;position:relative;padding:8px 0 18px;height:360px;box-sizing:border-box;display:flex;flex-direction:column">
+<div style="width:40px;height:4px;border-radius:2px;background:var(--ln);margin:0 auto 10px"></div>
+<div style="padding:0 20px 8px;display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:15px;font-weight:600">9 resultados</div><div style="font-size:12px;color:var(--mu)">en 5 páginas</div></div>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 12</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…equipos que requieren calibración antes de su primer uso…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 35</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…la calibración del frenómetro y del alineador se hace al menos una vez al año…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 35</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…el certificado de calibración se archiva en la carpeta del equipo…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 58</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…si la calibración vence, la estación no puede emitir resultados…</div>
+</a>
+
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Oscuro</div>
+<div class="dark" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 10px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Cerrar búsqueda" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<label style="flex:1;display:flex;align-items:center;height:44px;padding:0 12px;border-radius:12px;background:var(--sf2)"><span style="position:absolute;left:-9999px">Buscar en el documento</span><input value="calibración" style="border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);flex:1;min-width:0;outline:none"><span style="font-size:13px;color:var(--mu);white-space:nowrap">2 de 9</span></label>
+<button aria-label="Resultado anterior" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+<button aria-label="Resultado siguiente" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+<div style="flex:1;overflow:hidden;padding:16px 14px 0;background:var(--sf2)">
+<div style="background:var(--pg);border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.15);padding:24px;display:flex;flex-direction:column;gap:10px;font-family:Georgia,serif">
+<div style="font-size:13px;font-weight:700">3.2 Calibración anual</div>
+<div style="font-size:11.5px;line-height:1.6">La <mark style="background:var(--acs);color:var(--tx);border-radius:2px;outline:1.5px solid var(--ac)">calibración</mark> del frenómetro y del alineador se hace al menos una vez al año, con un laboratorio acreditado.</div>
+<div style="font-size:11.5px;line-height:1.6">El certificado de <mark style="background:var(--acs);color:var(--tx);border-radius:2px">calibración</mark> se archiva en la carpeta del equipo y se muestra cuando lo pida la autoridad.</div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:5px;background:var(--pl);border-radius:2px"></div><div style="height:5px;width:80%;background:var(--pl);border-radius:2px"></div></div>
+</div>
+</div>
+<div style="background:var(--sf);border-top:1px solid var(--ln);border-radius:20px 20px 0 0;margin-top:-20px;position:relative;padding:8px 0 18px;height:360px;box-sizing:border-box;display:flex;flex-direction:column">
+<div style="width:40px;height:4px;border-radius:2px;background:var(--ln);margin:0 auto 10px"></div>
+<div style="padding:0 20px 8px;display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:15px;font-weight:600">9 resultados</div><div style="font-size:12px;color:var(--mu)">en 5 páginas</div></div>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 12</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…equipos que requieren calibración antes de su primer uso…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 35</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…la calibración del frenómetro y del alineador se hace al menos una vez al año…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 35</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…el certificado de calibración se archiva en la carpeta del equipo…</div>
+</a>
+
+<a href="javascript:void(0)" style="display:flex;gap:14px;padding:11px 20px;text-decoration:none;color:var(--tx);border-top:1px solid var(--ln)">
+<div style="font-size:12px;font-weight:600;color:var(--ac);min-width:44px;padding-top:2px">pág. 58</div>
+<div style="font-size:13px;line-height:1.45;color:var(--mu)">…si la calibración vence, la estación no puede emitir resultados…</div>
+</a>
+
+</div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Biblioteca</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+.light{--bg:#F6F6F3;--sf:#FFFFFF;--sf2:#ECECE8;--tx:#1B1C1E;--mu:#5C6066;--ln:#DEDED9;--ac:#0F766E;--acs:#D7EEEB;--pg:#FFFFFF;--pl:#C9CCD1}
+.dark{--bg:#121314;--sf:#1C1D20;--sf2:#26282B;--tx:#ECECEC;--mu:#A3A7AD;--ln:#2E3034;--ac:#5CCFC2;--acs:#173A37;--pg:#2A2C30;--pl:#4A4E55}
+a{color:#0F766E}a:hover{color:#0B5A54}
+</style>
+<div style="width:900px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#E9E9E5">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Claro</div>
+<div class="light" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:28px 20px 8px;display:flex;align-items:center;justify-content:space-between">
+<div style="font-size:26px;font-weight:700;letter-spacing:-0.02em">Lector</div>
+<button aria-label="Ajustes" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+<div style="padding:4px 20px 12px">
+<label style="display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:14px;background:var(--sf2);color:var(--mu)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<input placeholder="Buscar en tus PDF" style="border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);flex:1;outline:none">
+</label>
+</div>
+<div style="padding:0 20px;display:flex;gap:8px">
+<button style="height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--ac);color:var(--bg);font:inherit;font-size:14px;font-weight:600">Recientes</button>
+<button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ln);background:transparent;color:var(--tx);font:inherit;font-size:14px">Favoritos</button>
+<button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ln);background:transparent;color:var(--tx);font:inherit;font-size:14px">Carpetas</button>
+</div>
+<div style="padding:18px 20px 0">
+<div style="font-size:13px;font-weight:600;color:var(--mu);margin-bottom:10px">Seguir leyendo</div>
+<div style="display:flex;gap:14px;padding:14px;border-radius:18px;background:var(--sf);border:1px solid var(--ln)">
+<div style="width:64px;height:86px;border-radius:6px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:10px 8px;display:flex;flex-direction:column;gap:5px">
+<div style="height:5px;width:70%;background:var(--ac);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div><div style="height:3px;width:80%;background:var(--pl);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="font-size:16px;font-weight:600">Manual de inspección técnica</div>
+<div style="font-size:13px;color:var(--mu)">Página 34 de 120 · ayer</div>
+<div style="height:6px;border-radius:3px;background:var(--sf2);margin-top:auto"><div style="height:6px;width:28%;border-radius:3px;background:var(--ac)"></div></div>
+</div>
+</div>
+</div>
+<div style="padding:18px 20px 0;font-size:13px;font-weight:600;color:var(--mu)">Recientes</div>
+<div style="padding:4px 12px 0;display:flex;flex-direction:column">
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Resolución directoral MTC 2026.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">18 págs · 2,1 MB · hoy</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía AWS Cloud Practitioner.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">212 págs · 9,4 MB · lunes</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Factura diciembre.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">2 págs · 180 KB · 20 dic</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Contrato de servicios KotaDevs.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">7 págs · 640 KB · 18 dic</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+</div>
+<div style="margin:14px 20px 0;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+Sin anuncios · Sin rastreo · Funciona sin internet
+</div>
+<button style="position:absolute;right:20px;bottom:28px;height:56px;padding:0 20px;border-radius:18px;border:0;background:var(--ac);color:var(--bg);font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir PDF</button>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Oscuro</div>
+<div class="dark" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:28px 20px 8px;display:flex;align-items:center;justify-content:space-between">
+<div style="font-size:26px;font-weight:700;letter-spacing:-0.02em">Lector</div>
+<button aria-label="Ajustes" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div>
+<div style="padding:4px 20px 12px">
+<label style="display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:14px;background:var(--sf2);color:var(--mu)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<input placeholder="Buscar en tus PDF" style="border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);flex:1;outline:none">
+</label>
+</div>
+<div style="padding:0 20px;display:flex;gap:8px">
+<button style="height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--ac);color:var(--bg);font:inherit;font-size:14px;font-weight:600">Recientes</button>
+<button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ln);background:transparent;color:var(--tx);font:inherit;font-size:14px">Favoritos</button>
+<button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--ln);background:transparent;color:var(--tx);font:inherit;font-size:14px">Carpetas</button>
+</div>
+<div style="padding:18px 20px 0">
+<div style="font-size:13px;font-weight:600;color:var(--mu);margin-bottom:10px">Seguir leyendo</div>
+<div style="display:flex;gap:14px;padding:14px;border-radius:18px;background:var(--sf);border:1px solid var(--ln)">
+<div style="width:64px;height:86px;border-radius:6px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:10px 8px;display:flex;flex-direction:column;gap:5px">
+<div style="height:5px;width:70%;background:var(--ac);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div><div style="height:3px;width:80%;background:var(--pl);border-radius:2px"></div><div style="height:3px;background:var(--pl);border-radius:2px"></div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="font-size:16px;font-weight:600">Manual de inspección técnica</div>
+<div style="font-size:13px;color:var(--mu)">Página 34 de 120 · ayer</div>
+<div style="height:6px;border-radius:3px;background:var(--sf2);margin-top:auto"><div style="height:6px;width:28%;border-radius:3px;background:var(--ac)"></div></div>
+</div>
+</div>
+</div>
+<div style="padding:18px 20px 0;font-size:13px;font-weight:600;color:var(--mu)">Recientes</div>
+<div style="padding:4px 12px 0;display:flex;flex-direction:column">
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Resolución directoral MTC 2026.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">18 págs · 2,1 MB · hoy</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Guía AWS Cloud Practitioner.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">212 págs · 9,4 MB · lunes</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Factura diciembre.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">2 págs · 180 KB · 20 dic</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--ln)">
+<div style="width:36px;height:48px;border-radius:4px;background:var(--pg);border:1px solid var(--ln);box-sizing:border-box;padding:7px 5px;display:flex;flex-direction:column;gap:3px"><div style="height:3px;width:60%;background:var(--mu);border-radius:1px"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;background:var(--pl)"></div><div style="height:2px;width:70%;background:var(--pl)"></div></div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Contrato de servicios KotaDevs.pdf</div>
+<div style="font-size:12px;color:var(--mu);margin-top:3px">7 págs · 640 KB · 18 dic</div>
+</div>
+<button aria-label="Más opciones" style="width:44px;height:44px;border:0;background:transparent;color:var(--mu)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+</div>
+
+</div>
+<div style="margin:14px 20px 0;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mu)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+Sin anuncios · Sin rastreo · Funciona sin internet
+</div>
+<button style="position:absolute;right:20px;bottom:28px;height:56px;padding:0 20px;border-radius:18px;border:0;background:var(--ac);color:var(--bg);font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.18)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Abrir PDF</button>
+</div>
+</div>
+
+</div>
+</body>
+</html>

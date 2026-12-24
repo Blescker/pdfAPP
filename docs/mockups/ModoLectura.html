@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modo lectura</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+.light{--bg:#F6F6F3;--sf:#FFFFFF;--sf2:#ECECE8;--tx:#1B1C1E;--mu:#5C6066;--ln:#DEDED9;--ac:#0F766E;--acs:#D7EEEB;--pg:#FFFFFF;--pl:#C9CCD1;--gd:#D9480F}
+.dark{--bg:#121314;--sf:#1C1D20;--sf2:#26282B;--tx:#ECECEC;--mu:#A3A7AD;--ln:#2E3034;--ac:#5CCFC2;--acs:#173A37;--pg:#2A2C30;--pl:#4A4E55;--gd:#FF8A4C}
+a{color:#0F766E}a:hover{color:#0B5A54}
+</style>
+<div style="width:900px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#E9E9E5">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Claro</div>
+<div class="light" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Volver a la página original" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Modo lectura</div><div style="font-size:12px;color:var(--mu)">Capítulo 3 · 28 %</div></div>
+<button aria-label="Texto y fondo" style="width:44px;height:44px;border:0;background:transparent;color:var(--ac);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l5-13 5 13M5 14h6M15 19l3-8 3 8M16 16.5h4"/></svg></button></div>
+<div style="flex:1;overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;position:relative">
+<div style="font-size:24px;font-weight:700;line-height:1.25;font-family:Georgia,serif">3.1 Control diario</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">Antes de abrir la línea, el operador enciende los equipos, revisa los indicadores y prueba cada sensor con el patrón de referencia.</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">Si algo falla, se detiene esa estación y se avisa al jefe de planta. El registro del control diario se guarda junto al informe del día.</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">El registro se conserva durante el plazo que pida la norma vigente.</div>
+<div style="position:absolute;right:12px;top:8px;width:300px;background:var(--sf);border:1px solid var(--ln);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:16px;display:flex;flex-direction:column;gap:12px;font-family:Inter,sans-serif">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Tamaño</span><span style="font-size:13px">A</span><label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">Tamaño de letra</span><input type="range" min="12" max="28" value="18" style="width:100%;accent-color:var(--ac)"></label><span style="font-size:19px">A</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Letra</span><div style="flex:1"><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Serif</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">Sans</button></div></div></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Interlínea</span><div style="flex:1"><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">1,4</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">1,7</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">2,0</button></div></div></div>
+<div style="display:flex;gap:8px"><button aria-label="Fondo Blanco" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#FFFFFF;color:#1B1C1E;font:inherit;font-size:13px">Blanco</button><button aria-label="Fondo Sepia" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#F3E9D2;color:#1B1C1E;font:inherit;font-size:13px">Sepia</button><button aria-label="Fondo Negro" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#121314;color:#ECECEC;font:inherit;font-size:13px">Negro</button></div>
+</div>
+</div>
+<div style="padding:10px 20px 24px;border-top:1px solid var(--ln);background:var(--sf)"><div style="height:6px;border-radius:3px;background:var(--sf2)"><div style="height:6px;width:28%;border-radius:3px;background:var(--ac)"></div></div><div style="font-size:12px;color:var(--mu);margin-top:8px">El texto se acomoda a tu pantalla. Funciona en PDF con texto, no en escaneos.</div></div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Oscuro</div>
+<div class="dark" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Volver a la página original" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Modo lectura</div><div style="font-size:12px;color:var(--mu)">Capítulo 3 · 28 %</div></div>
+<button aria-label="Texto y fondo" style="width:44px;height:44px;border:0;background:transparent;color:var(--ac);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19l5-13 5 13M5 14h6M15 19l3-8 3 8M16 16.5h4"/></svg></button></div>
+<div style="flex:1;overflow:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;position:relative">
+<div style="font-size:24px;font-weight:700;line-height:1.25;font-family:Georgia,serif">3.1 Control diario</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">Antes de abrir la línea, el operador enciende los equipos, revisa los indicadores y prueba cada sensor con el patrón de referencia.</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">Si algo falla, se detiene esa estación y se avisa al jefe de planta. El registro del control diario se guarda junto al informe del día.</div>
+<div style="font-size:18px;line-height:1.7;font-family:Georgia,serif">El registro se conserva durante el plazo que pida la norma vigente.</div>
+<div style="position:absolute;right:12px;top:8px;width:300px;background:var(--sf);border:1px solid var(--ln);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:16px;display:flex;flex-direction:column;gap:12px;font-family:Inter,sans-serif">
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Tamaño</span><span style="font-size:13px">A</span><label style="flex:1;display:flex"><span style="position:absolute;left:-9999px">Tamaño de letra</span><input type="range" min="12" max="28" value="18" style="width:100%;accent-color:var(--ac)"></label><span style="font-size:19px">A</span></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Letra</span><div style="flex:1"><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Serif</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">Sans</button></div></div></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;color:var(--mu);width:70px">Interlínea</span><div style="flex:1"><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">1,4</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">1,7</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;white-space:nowrap;background:transparent;color:var(--mu)">2,0</button></div></div></div>
+<div style="display:flex;gap:8px"><button aria-label="Fondo Blanco" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#FFFFFF;color:#1B1C1E;font:inherit;font-size:13px">Blanco</button><button aria-label="Fondo Sepia" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#F3E9D2;color:#1B1C1E;font:inherit;font-size:13px">Sepia</button><button aria-label="Fondo Negro" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--ln);background:#121314;color:#ECECEC;font:inherit;font-size:13px">Negro</button></div>
+</div>
+</div>
+<div style="padding:10px 20px 24px;border-top:1px solid var(--ln);background:var(--sf)"><div style="height:6px;border-radius:3px;background:var(--sf2)"><div style="height:6px;width:28%;border-radius:3px;background:var(--ac)"></div></div><div style="font-size:12px;color:var(--mu);margin-top:8px">El texto se acomoda a tu pantalla. Funciona en PDF con texto, no en escaneos.</div></div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

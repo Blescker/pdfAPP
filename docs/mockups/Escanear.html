@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escanear con la cámara</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+.light{--bg:#F6F6F3;--sf:#FFFFFF;--sf2:#ECECE8;--tx:#1B1C1E;--mu:#5C6066;--ln:#DEDED9;--ac:#0F766E;--acs:#D7EEEB;--pg:#FFFFFF;--pl:#C9CCD1;--gd:#D9480F}
+.dark{--bg:#121314;--sf:#1C1D20;--sf2:#26282B;--tx:#ECECEC;--mu:#A3A7AD;--ln:#2E3034;--ac:#5CCFC2;--acs:#173A37;--pg:#2A2C30;--pl:#4A4E55;--gd:#FF8A4C}
+a{color:#0F766E}a:hover{color:#0B5A54}
+</style>
+<div style="width:900px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#E9E9E5">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Claro</div>
+<div class="light" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:#0E0F10;color:#ECECEC">
+<button aria-label="Cerrar" style="width:44px;height:44px;border:0;background:transparent;color:#ECECEC;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div style="flex:1;font-size:16px;font-weight:600">Escanear</div>
+<button style="height:36px;padding:0 12px;border-radius:18px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px;margin-right:8px">Flash: auto</button>
+</div>
+<div style="flex:1;background:#1A1B1D;position:relative;overflow:hidden">
+<svg width="390" height="480" viewBox="0 0 390 480" style="position:absolute;left:0;top:40px" aria-hidden="true">
+<rect x="0" y="300" width="390" height="180" fill="#3B3124"/>
+<polygon points="78,62 318,48 336,410 64,424" fill="#EDEBE6"/>
+<g fill="#B9B6AF"><rect x="104" y="96" width="120" height="8" rx="2" transform="rotate(-3 104 96)"/><rect x="104" y="124" width="190" height="5" rx="2" transform="rotate(-3 104 124)"/><rect x="106" y="142" width="186" height="5" rx="2" transform="rotate(-3 106 142)"/><rect x="107" y="160" width="160" height="5" rx="2" transform="rotate(-3 107 160)"/><rect x="108" y="190" width="188" height="5" rx="2" transform="rotate(-3 108 190)"/><rect x="109" y="208" width="170" height="5" rx="2" transform="rotate(-3 109 208)"/></g>
+<polygon points="78,62 318,48 336,410 64,424" fill="rgba(92,207,194,.12)" stroke="#5CCFC2" stroke-width="3" stroke-linejoin="round"/>
+<g fill="#0E0F10" stroke="#5CCFC2" stroke-width="3"><circle cx="78" cy="62" r="8"/><circle cx="318" cy="48" r="8"/><circle cx="336" cy="410" r="8"/><circle cx="64" cy="424" r="8"/></g>
+</svg>
+<div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;background:rgba(14,15,16,.8);color:#ECECEC;font-size:12px;padding:6px 12px;border-radius:14px">Documento detectado · se captura solo</div>
+</div>
+<div style="background:#0E0F10;color:#ECECEC;padding:14px 20px 26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:center;gap:8px">
+<button style="height:34px;padding:0 14px;border-radius:17px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px">Original</button>
+<button style="height:34px;padding:0 14px;border-radius:17px;border:0;background:#5CCFC2;color:#0E0F10;font:inherit;font-size:13px;font-weight:600">Documento</button>
+<button style="height:34px;padding:0 14px;border-radius:17px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px">Gris</button>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button aria-label="Ver 3 páginas escaneadas" style="width:52px;height:64px;border:0;padding:0;background:transparent;position:relative"><div style="position:absolute;inset:6px 0 0 6px;background:#EDEBE6;border-radius:4px;opacity:.6"></div><div style="position:absolute;inset:0 6px 6px 0;background:#EDEBE6;border-radius:4px"></div><span style="position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:11px;background:#5CCFC2;color:#0E0F10;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></button>
+<button aria-label="Tomar foto" style="width:76px;height:76px;border-radius:38px;border:4px solid #ECECEC;background:transparent;padding:4px"><span style="display:block;width:100%;height:100%;border-radius:50%;background:#ECECEC"></span></button>
+<button style="height:44px;padding:0 16px;border-radius:14px;border:0;background:#5CCFC2;color:#0E0F10;font:inherit;font-size:14px;font-weight:600">Listo</button>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Oscuro</div>
+<div class="dark" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:#0E0F10;color:#ECECEC">
+<button aria-label="Cerrar" style="width:44px;height:44px;border:0;background:transparent;color:#ECECEC;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div style="flex:1;font-size:16px;font-weight:600">Escanear</div>
+<button style="height:36px;padding:0 12px;border-radius:18px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px;margin-right:8px">Flash: auto</button>
+</div>
+<div style="flex:1;background:#1A1B1D;position:relative;overflow:hidden">
+<svg width="390" height="480" viewBox="0 0 390 480" style="position:absolute;left:0;top:40px" aria-hidden="true">
+<rect x="0" y="300" width="390" height="180" fill="#3B3124"/>
+<polygon points="78,62 318,48 336,410 64,424" fill="#EDEBE6"/>
+<g fill="#B9B6AF"><rect x="104" y="96" width="120" height="8" rx="2" transform="rotate(-3 104 96)"/><rect x="104" y="124" width="190" height="5" rx="2" transform="rotate(-3 104 124)"/><rect x="106" y="142" width="186" height="5" rx="2" transform="rotate(-3 106 142)"/><rect x="107" y="160" width="160" height="5" rx="2" transform="rotate(-3 107 160)"/><rect x="108" y="190" width="188" height="5" rx="2" transform="rotate(-3 108 190)"/><rect x="109" y="208" width="170" height="5" rx="2" transform="rotate(-3 109 208)"/></g>
+<polygon points="78,62 318,48 336,410 64,424" fill="rgba(92,207,194,.12)" stroke="#5CCFC2" stroke-width="3" stroke-linejoin="round"/>
+<g fill="#0E0F10" stroke="#5CCFC2" stroke-width="3"><circle cx="78" cy="62" r="8"/><circle cx="318" cy="48" r="8"/><circle cx="336" cy="410" r="8"/><circle cx="64" cy="424" r="8"/></g>
+</svg>
+<div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);white-space:nowrap;background:rgba(14,15,16,.8);color:#ECECEC;font-size:12px;padding:6px 12px;border-radius:14px">Documento detectado · se captura solo</div>
+</div>
+<div style="background:#0E0F10;color:#ECECEC;padding:14px 20px 26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:center;gap:8px">
+<button style="height:34px;padding:0 14px;border-radius:17px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px">Original</button>
+<button style="height:34px;padding:0 14px;border-radius:17px;border:0;background:#5CCFC2;color:#0E0F10;font:inherit;font-size:13px;font-weight:600">Documento</button>
+<button style="height:34px;padding:0 14px;border-radius:17px;border:1px solid #3A3D42;background:transparent;color:#ECECEC;font:inherit;font-size:13px">Gris</button>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between">
+<button aria-label="Ver 3 páginas escaneadas" style="width:52px;height:64px;border:0;padding:0;background:transparent;position:relative"><div style="position:absolute;inset:6px 0 0 6px;background:#EDEBE6;border-radius:4px;opacity:.6"></div><div style="position:absolute;inset:0 6px 6px 0;background:#EDEBE6;border-radius:4px"></div><span style="position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:11px;background:#5CCFC2;color:#0E0F10;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">3</span></button>
+<button aria-label="Tomar foto" style="width:76px;height:76px;border-radius:38px;border:4px solid #ECECEC;background:transparent;padding:4px"><span style="display:block;width:100%;height:100%;border-radius:50%;background:#ECECEC"></span></button>
+<button style="height:44px;padding:0 16px;border-radius:14px;border:0;background:#5CCFC2;color:#0E0F10;font:inherit;font-size:14px;font-weight:600">Listo</button>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

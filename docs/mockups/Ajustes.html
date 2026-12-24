@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes y privacidad</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+.light{--bg:#F6F6F3;--sf:#FFFFFF;--sf2:#ECECE8;--tx:#1B1C1E;--mu:#5C6066;--ln:#DEDED9;--ac:#0F766E;--acs:#D7EEEB;--pg:#FFFFFF;--pl:#C9CCD1}
+.dark{--bg:#121314;--sf:#1C1D20;--sf2:#26282B;--tx:#ECECEC;--mu:#A3A7AD;--ln:#2E3034;--ac:#5CCFC2;--acs:#173A37;--pg:#2A2C30;--pl:#4A4E55}
+a{color:#0F766E}a:hover{color:#0B5A54}
+</style>
+<div style="width:900px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#E9E9E5">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Claro</div>
+<div class="light" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Volver" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="font-size:18px;font-weight:700">Ajustes</div>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Apariencia</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Tema de la app</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Sistema</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Claro</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Oscuro</button></div></div>
+<div style="padding:4px 16px 12px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Color de la página</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Normal</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Sepia</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Nocturna</button></div></div>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Lectura</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Desplazamiento</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Continuo</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Por página</button></div></div>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border-top:1px solid var(--ln);font-size:14px"><span>Mantener la pantalla encendida</span><input type="checkbox" role="switch"  style="width:22px;height:22px;accent-color:var(--ac)"></label>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Privacidad</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px 6px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Lo que esta app nunca hace</div>
+<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Sin permiso de internet</b><br><span style="color:var(--mu)">No puede conectarse a nada.</span></span></div><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Solo los archivos que tú abres</b><br><span style="color:var(--mu)">Usa el selector de archivos de Android.</span></span></div><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Sin cuenta, anuncios ni estadísticas</b><br><span style="color:var(--mu)">Nada sale de tu teléfono.</span></span></div>
+<button style="display:flex;width:100%;align-items:center;min-height:48px;padding:0 16px;border:0;border-top:1px solid var(--ln);background:transparent;color:var(--ac);font:inherit;font-size:14px;font-weight:600">Borrar la lista de recientes</button>
+</div>
+<div style="padding:12px 20px;font-size:12px;color:var(--mu)">Lector 0.1 · Código propio, sin librerías de anuncios</div>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:14px;font-weight:600;color:#3A3D42">Oscuro</div>
+<div class="dark" style="width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(0,0,0,.12);position:relative">
+<div style="padding:24px 8px 8px;display:flex;align-items:center;gap:4px;background:var(--sf);border-bottom:1px solid var(--ln)">
+<button aria-label="Volver" style="width:44px;height:44px;border:0;background:transparent;color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="font-size:18px;font-weight:700">Ajustes</div>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Apariencia</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Tema de la app</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Sistema</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Claro</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Oscuro</button></div></div>
+<div style="padding:4px 16px 12px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Color de la página</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Normal</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Sepia</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Nocturna</button></div></div>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Lectura</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px"><div style="font-size:14px">Desplazamiento</div><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--sf2)"><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:var(--sf);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)">Continuo</button><button style="flex:1;height:36px;border:0;border-radius:9px;font:inherit;font-size:13px;background:transparent;color:var(--mu)">Por página</button></div></div>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border-top:1px solid var(--ln);font-size:14px"><span>Mantener la pantalla encendida</span><input type="checkbox" role="switch"  style="width:22px;height:22px;accent-color:var(--ac)"></label>
+</div>
+<div style="padding:10px 20px 4px;font-size:13px;font-weight:600;color:var(--mu)">Privacidad</div>
+<div style="margin:0 16px;border-radius:16px;background:var(--sf);border:1px solid var(--ln);overflow:hidden">
+<div style="padding:12px 16px 6px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Lo que esta app nunca hace</div>
+<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Sin permiso de internet</b><br><span style="color:var(--mu)">No puede conectarse a nada.</span></span></div><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Solo los archivos que tú abres</b><br><span style="color:var(--mu)">Usa el selector de archivos de Android.</span></span></div><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 16px;border-top:1px solid var(--ln);font-size:13px;line-height:1.45"><span style="color:var(--ac);display:flex;padding-top:1px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span><b style="font-weight:600">Sin cuenta, anuncios ni estadísticas</b><br><span style="color:var(--mu)">Nada sale de tu teléfono.</span></span></div>
+<button style="display:flex;width:100%;align-items:center;min-height:48px;padding:0 16px;border:0;border-top:1px solid var(--ln);background:transparent;color:var(--ac);font:inherit;font-size:14px;font-weight:600">Borrar la lista de recientes</button>
+</div>
+<div style="padding:12px 20px;font-size:12px;color:var(--mu)">Lector 0.1 · Código propio, sin librerías de anuncios</div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

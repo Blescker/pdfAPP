@@ -1,0 +1,49 @@
+package pe.blesscker.lector.ui.icons
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** Íconos de trazo copiados de los SVG de los mockups (24×24, trazo 2). */
+object LectorIcons {
+    private fun icon(name: String, vararg paths: String, filled: Boolean = false): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach { d ->
+                addPath(
+                    pathData = addPathNodes(d),
+                    fill = if (filled) SolidColor(Color.Black) else null,
+                    stroke = if (filled) null else SolidColor(Color.Black),
+                    strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
+
+    val Back = icon("Back", "M15 18l-6-6 6-6")
+    val Close = icon("Close", "M6 6l12 12M18 6L6 18")
+    val More = icon(
+        "More",
+        "M12 3.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0 -3.6z",
+        "M12 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0 -3.6z",
+        "M12 17.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0 -3.6z",
+        filled = true,
+    )
+    val Continuous = icon("Continuous", "M7 3h10a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H7a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z", "M7 13h10a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1H7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1z")
+    val SinglePage = icon("SinglePage", "M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1H7a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1z", "M9 8h6M9 12h6M9 16h4")
+    val Moon = icon("Moon", "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z")
+    val Sun = icon("Sun", "M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0 -8z", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4 -1.4M17.7 6.3l1.4 -1.4")
+    val Sepia = icon("Sepia", "M6 3h9l4 4v14H6z", "M15 3v4h4", "M9 12h6M9 16h6")
+    val GoTo = icon("GoTo", "M4 12h12M12 6l6 6-6 6", "M20 5v14")
+    val FilePdf = icon("FilePdf", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M9 13h6M9 17h4")
+    val Image = icon("Image", "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1H5a1 1 0 0 1 -1 -1V5a1 1 0 0 1 1 -1z", "M8.5 7.5a1.5 1.5 0 1 1 0 3a1.5 1.5 0 1 1 0 -3z", "M20 15l-5-5L5 20")
+    val Lock = icon("Lock", "M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1H6a1 1 0 0 1 -1 -1v-8a1 1 0 0 1 1 -1z", "M8 11V7a4 4 0 0 1 8 0v4")
+    val Shield = icon("Shield", "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z", "M9 12l2 2 4-4")
+    val Rotate = icon("Rotate", "M4 12a8 8 0 1 0 2.3 -5.7", "M4 4v4h4")
+    val Fit = icon("Fit", "M4 9V5a1 1 0 0 1 1 -1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1 -1 1h-4M9 20H5a1 1 0 0 1 -1 -1v-4")
+    val Alert = icon("Alert", "M12 3l9.5 17H2.5z", "M12 10v4M12 17.5v.01")
+}
