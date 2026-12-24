@@ -18,7 +18,7 @@ class FolderSortingTest {
             listOf(
                 item("zeta.pdf", "application/pdf"),
                 item("Fotos", null, dir = true),
-                item("notas.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+                item("notas.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
                 item("Apuntes.txt", "text/plain"),
                 item("archivo", null, dir = true),
                 item("b.jpg", "image/jpeg"),

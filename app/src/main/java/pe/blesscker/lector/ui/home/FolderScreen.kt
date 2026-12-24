@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import pe.blesscker.lector.appContainer
 import pe.blesscker.lector.core.files.DocumentKind
+import pe.blesscker.lector.core.files.DocumentKinds
 import pe.blesscker.lector.core.files.FolderBrowser
 import pe.blesscker.lector.core.files.FolderItem
 import pe.blesscker.lector.data.library.LibraryFormat
@@ -144,6 +145,7 @@ private fun FolderItemRow(item: FolderItem, onClick: () -> Unit) {
         item.isDirectory -> LectorIcons.Folder
         item.kind == DocumentKind.IMAGE -> LectorIcons.Image
         item.kind == DocumentKind.TEXT -> LectorIcons.FileText
+        item.kind == DocumentKind.OFFICE -> if (DocumentKinds.isSheet(item.name)) LectorIcons.FileSheet else LectorIcons.FileDoc
         else -> LectorIcons.FilePdf
     }
     Column {

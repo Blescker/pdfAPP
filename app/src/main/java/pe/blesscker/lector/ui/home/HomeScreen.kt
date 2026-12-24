@@ -78,7 +78,7 @@ import pe.blesscker.lector.ui.icons.LectorIcons
 import pe.blesscker.lector.ui.theme.LectorTheme
 
 /** Tipos que se pueden abrir desde el botón "Abrir". */
-val OPENABLE_TYPES = arrayOf("application/pdf", "image/*", "text/plain")
+val OPENABLE_TYPES = arrayOf("application/pdf", "image/*", "text/plain", *DocumentKinds.OFFICE_MIMES)
 
 /** Biblioteca (Biblioteca.html): recientes, favoritos y carpetas. */
 @Composable
@@ -391,6 +391,7 @@ private fun DocThumb(doc: DocumentEntity, width: Int, height: Int, thumb: suspen
             val icon = when (doc.kind) {
                 LibraryRepository.KIND_IMAGE -> LectorIcons.Image
                 LibraryRepository.KIND_TEXT -> LectorIcons.FileText
+                LibraryRepository.KIND_OFFICE -> if (DocumentKinds.isSheet(doc.name)) LectorIcons.FileSheet else LectorIcons.FileDoc
                 else -> LectorIcons.FilePdf
             }
             Icon(icon, null, tint = c.textMuted, modifier = Modifier.size((width / 2).dp))
@@ -596,6 +597,7 @@ private fun InfoDialog(doc: DocumentEntity, now: Long, onDismiss: () -> Unit) {
     val type = when (doc.kind) {
         LibraryRepository.KIND_IMAGE -> "Imagen"
         LibraryRepository.KIND_TEXT -> "Texto"
+        LibraryRepository.KIND_OFFICE -> if (DocumentKinds.isSheet(doc.name)) "Hoja de cálculo" else "Documento de texto"
         else -> "PDF"
     }
     val rows = listOfNotNull(

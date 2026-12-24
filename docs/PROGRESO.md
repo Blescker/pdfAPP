@@ -367,3 +367,52 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - Hace falta un motor de voz instalado (Servicios de voz de Google, Samsung TTS, RHVoice…). Si no hay, la app lo dice.
 - No se usa WAKE_LOCK (no está en los permisos aceptados): el motor siempre tiene dos frases en cola para no cortarse con la
   pantalla apagada. En algunos teléfonos con ahorro de batería agresivo conviene quitar la app de "optimizar batería".
+
+## v1.0: Fase 10, Word, Excel y OpenDocument (2026-12-24)
+
+### Qué quedó
+- Lector abre **.docx, .xlsx, .odt y .ods** (también .docm/.xlsm) desde "Abrir", carpetas, Recientes y "Abrir con" de otras apps.
+- Lectura propia del XML dentro del zip (`core/office`): **sin dependencias nuevas** ni motores pesados. El APK no
+  creció de forma notable (13,1 MB en total).
+- **Vista simple de documentos** (Word, ODT): títulos, negrita, cursiva, subrayado, tachado, alineación, listas con viñeta
+  o número (también las que vienen del estilo, p. ej. "List Bullet"), tablas con celdas unidas (desplazables de lado) e imágenes
+  (reducidas para no gastar memoria). Texto seleccionable. Se ignoran texto borrado con control de cambios, notas y comentarios.
+- **Vista simple de hojas de cálculo** (Excel, ODS): pestañas por hoja (las ocultas no se muestran), cuadrícula con letras de
+  columna y números de fila fijos, desplazamiento lateral sincronizado. Fechas, horas, porcentajes y VERDADERO/FALSO se muestran
+  como valores; los números se alinean a la derecha.
+- Aviso arriba: **"Vista simple: … no se ve idéntico al original"**.
+- **Convertir a PDF** (ícono de documento arriba): eliges dónde guardar; se arma en segundo plano con la barra de progreso de
+  Herramientas y al terminar ofrece "Abrir". Documentos en A4 vertical (texto que sigue de página en página, tablas ajustadas al
+  ancho, imágenes); hojas en A4 horizontal con cuadrícula, repitiendo letras de columna en cada página y partiendo en grupos de
+  columnas si no entran a lo ancho.
+- Compartir el archivo original. El archivo nunca se modifica.
+- Errores claros: archivo con contraseña o formato antiguo (.doc / .xls), archivo dañado, formato no reconocido, sin permiso.
+- Íconos propios para documento y hoja en Recientes y carpetas.
+
+### Pruebas
+- Nuevas (Robolectric, con documentos armados en memoria): DOCX (títulos, formatos, listas por párrafo y por estilo, tabla con
+  celdas unidas, imagen que parte el párrafo, control de cambios, enlaces), XLSX (textos compartidos, fechas, porcentaje,
+  fórmula con valor guardado, hoja oculta, rutas absolutas), ODT (estilos heredados, listas anidadas, tabla con encabezado,
+  marcos de imagen, notas), ODS (celdas repetidas: una fila de 1 048 570 vacías no revienta la memoria), rechazos (.doc/.xls,
+  zip roto, XML roto). Formatos de número, columnas "AB", reparto de páginas y columnas del PDF. UI de la vista (Word y Excel).
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK (171 pruebas, lint 0 errores).
+  Manifest combinado: CAMERA, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS; sin INTERNET,
+  ACCESS_NETWORK_STATE ni almacenamiento.
+- En el emulador (release): un .docx de 5 páginas (títulos, lista, tabla, imagen) y un .xlsx de 60 filas × 15 columnas con 2 hojas;
+  ambos se vieron bien y "Convertir a PDF" dio 5 y 4 páginas correctas.
+
+### Cómo probarlo
+1. Pasa al teléfono un Word y un Excel tuyos (de verdad, con tablas e imágenes). Abrir → elígelos.
+2. En el Excel desliza de lado y abajo; cambia de hoja con las pestañas.
+3. Ícono de documento (arriba) → guarda el PDF → "Abrir" al terminar.
+4. Prueba un .doc antiguo o un archivo con contraseña: debe explicar que no se puede.
+
+### Límites conocidos
+- **No idéntico al original**: no hay márgenes, columnas, encabezados/pies de página, cuadros de texto flotantes, colores ni
+  fuentes del documento. Gráficos, formas y SmartArt no se muestran; las imágenes que no sean PNG/JPG/GIF/BMP/WebP (EMF, WMF, SVG) tampoco.
+- **No abre .doc, .xls ni archivos con contraseña** (son otro formato, cifrado; haría falta una librería grande).
+- Las fórmulas muestran el **último valor guardado** por Excel/LibreOffice; si el archivo nunca se guardó en uno de ellos
+  (generado por un programa), la celda sale vacía. Formatos de moneda o con separador de miles se muestran como número simple.
+- Límites para no colgar el teléfono: 5 000 filas × 200 columnas por hoja, 20 000 bloques por documento, entradas del zip de
+  hasta 40 MB (160 MB en total). Si se pasa, se muestra lo que entra y se avisa.
+- Presentaciones (.pptx, .odp) no están en el plan.

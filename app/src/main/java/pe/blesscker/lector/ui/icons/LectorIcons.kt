@@ -79,6 +79,8 @@ object LectorIcons {
     val ChevronUp = icon("ChevronUp", "M6 15l6-6 6 6")
     val ChevronDown = icon("ChevronDown", "M6 9l6 6 6-6")
     val FileText = icon("FileText", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M9 12h6M9 16h6")
+    val FileDoc = icon("FileDoc", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M8.5 12l1.25 5 1.25 -3.5 1.25 3.5 1.25 -5")
+    val FileSheet = icon("FileSheet", "M14 3H7a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2V8z", "M14 3v5h5", "M8 11h8v7H8z", "M8 14.5h8M12 11v7")
     val Edit = icon("Edit", "M4 20h4l10.5 -10.5a2.1 2.1 0 0 0 -3 -3L5 17v3z", "M13.5 6.5l3 3")
     val Navigate = icon("Navigate", "M4 6h16M4 12h10M4 18h7")
     val Undo = icon("Undo", "M9 14L4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3")

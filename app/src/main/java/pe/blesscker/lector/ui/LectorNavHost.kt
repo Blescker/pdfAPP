@@ -33,6 +33,7 @@ import pe.blesscker.lector.ui.tools.MergeScreen
 import pe.blesscker.lector.ui.tools.PdfToolScreen
 import pe.blesscker.lector.ui.tools.ToolJobHost
 import pe.blesscker.lector.ui.tools.ToolMode
+import pe.blesscker.lector.ui.office.OfficeScreen
 import pe.blesscker.lector.ui.tools.ToolsScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,7 @@ object Routes {
     const val READER = "reader?uri={uri}"
     const val IMAGE = "image?uri={uri}"
     const val TEXT = "text?uri={uri}"
+    const val OFFICE = "office?uri={uri}"
     const val FOLDER = "folder?tree={tree}&name={name}"
     const val SETTINGS = "settings"
     const val TOOLS = "tools"
@@ -55,6 +57,7 @@ object Routes {
     fun reader(uri: Uri) = "reader?uri=" + Uri.encode(uri.toString())
     fun image(uri: Uri) = "image?uri=" + Uri.encode(uri.toString())
     fun text(uri: Uri) = "text?uri=" + Uri.encode(uri.toString())
+    fun office(uri: Uri) = "office?uri=" + Uri.encode(uri.toString())
     fun folder(tree: String, name: String) = "folder?tree=" + Uri.encode(tree) + "&name=" + Uri.encode(name)
 }
 
@@ -83,9 +86,10 @@ fun LectorNavHost(incoming: Flow<Uri>) {
             DocumentKind.PDF -> nav.openSingle(Routes.reader(uri))
             DocumentKind.IMAGE -> nav.openSingle(Routes.image(uri))
             DocumentKind.TEXT -> nav.openSingle(Routes.text(uri))
+            DocumentKind.OFFICE -> nav.openSingle(Routes.office(uri))
             DocumentKind.UNKNOWN -> Toast.makeText(
                 context,
-                "Ese tipo de archivo no se puede abrir. Lector abre PDF, imágenes y TXT.",
+                "Ese tipo de archivo no se puede abrir. Lector abre PDF, imágenes, TXT, Word (.docx), Excel (.xlsx) y OpenDocument (.odt, .ods).",
                 Toast.LENGTH_LONG,
             ).show()
         }
@@ -185,6 +189,10 @@ fun LectorNavHost(incoming: Flow<Uri>) {
         composable(Routes.TEXT, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
             TextViewerScreen(uri = uri, onBack = { nav.popBackStack() })
+        }
+        composable(Routes.OFFICE, arguments = uriArg) { entry ->
+            val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
+            OfficeScreen(uri = uri, onBack = { nav.popBackStack() })
         }
     }
     // Progreso de Herramientas encima de todo: el trabajo sigue aunque se cambie de pantalla.

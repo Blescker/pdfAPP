@@ -25,6 +25,7 @@ class LibraryRepository(private val context: Context, private val dao: LibraryDa
             DocumentKind.PDF -> KIND_PDF
             DocumentKind.IMAGE -> KIND_IMAGE
             DocumentKind.TEXT -> KIND_TEXT
+            DocumentKind.OFFICE -> KIND_OFFICE
             else -> return
         }
         val key = info.uri.toString()
@@ -140,6 +141,7 @@ class LibraryRepository(private val context: Context, private val dao: LibraryDa
         const val KIND_PDF = "pdf"
         const val KIND_IMAGE = "image"
         const val KIND_TEXT = "text"
+        const val KIND_OFFICE = "office"
         const val THUMB_WIDTH = 180
 
         fun hash(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
