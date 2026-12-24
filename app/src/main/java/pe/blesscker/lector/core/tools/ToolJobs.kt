@@ -53,6 +53,8 @@ class ToolJobs(private val scope: CoroutineScope = CoroutineScope(SupervisorJob(
             } catch (e: CancellationException) {
                 null
             } catch (e: Throwable) {
+                // Solo al logcat del propio teléfono (nada sale del dispositivo).
+                runCatching { android.util.Log.w("Lector", "Falló «$title»", e) }
                 ToolJobState.Failed(title, messageFor(e))
             }
             _state.value = result

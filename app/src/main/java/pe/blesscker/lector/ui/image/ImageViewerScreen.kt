@@ -78,7 +78,6 @@ import pe.blesscker.lector.appContainer
 import pe.blesscker.lector.core.files.DocumentKinds
 import pe.blesscker.lector.core.files.FileInfo
 import pe.blesscker.lector.core.image.ImageMath
-import pe.blesscker.lector.core.pdf.SheetSize
 import pe.blesscker.lector.ui.components.BottomAction
 import pe.blesscker.lector.ui.components.LectorTopBar
 import pe.blesscker.lector.ui.icons.LectorIcons
@@ -99,7 +98,7 @@ private sealed interface ImageState {
 }
 
 @Composable
-fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onOpenPdf: (Uri) -> Unit) {
+fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onToCanvas: (Uri, Int) -> Unit) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -107,9 +106,6 @@ fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onOpenPdf: (Uri) -> Unit) {
     var barsVisible by rememberSaveable { mutableStateOf(true) }
     var rotation by rememberSaveable { mutableIntStateOf(0) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
-    var askSheet by rememberSaveable { mutableStateOf(false) }
-    var sheetSize by rememberSaveable { mutableStateOf(SheetSize.A4) }
-    var converting by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val c = LectorTheme.colors
     val ready = state as? ImageState.Ready
@@ -121,33 +117,6 @@ fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onOpenPdf: (Uri) -> Unit) {
     var bottomBarPx by remember { mutableIntStateOf(0) }
     val padTop = if (topBarPx > 0) topBarPx else statusPx + with(density) { 57.dp.roundToPx() }
     val padBottom = if (bottomBarPx > 0) bottomBarPx else navPx + with(density) { 74.dp.roundToPx() }
-
-    val createPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { dest ->
-        if (dest == null || ready == null) return@rememberLauncherForActivityResult
-        converting = true
-        scope.launch {
-            val ok = try {
-                context.appContainer.imageToPdf.convert(uri, dest, rotation, sheetSize)
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: OutOfMemoryError) {
-                false
-            } catch (e: Exception) {
-                false
-            }
-            converting = false
-            if (ok) {
-                runCatching {
-                    context.contentResolver.takePersistableUriPermission(dest, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                val r = snackbar.showSnackbar("PDF guardado", actionLabel = "Abrir", duration = SnackbarDuration.Long)
-                if (r == SnackbarResult.ActionPerformed) onOpenPdf(dest)
-            } else {
-                snackbar.showSnackbar("No se pudo crear el PDF.")
-            }
-        }
-    }
 
     Box(Modifier.fillMaxSize().background(c.surface2)) {
         when (val s = state) {
@@ -188,7 +157,7 @@ fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onOpenPdf: (Uri) -> Unit) {
                     Row(Modifier.navigationBarsPadding().padding(horizontal = 6.dp, vertical = 8.dp)) {
                         BottomAction(LectorIcons.RotateLeft, "Girar izq.", { rotation = (rotation + 270) % 360 })
                         BottomAction(LectorIcons.RotateRight, "Girar der.", { rotation = (rotation + 90) % 360 })
-                        BottomAction(LectorIcons.ToPdf, "A PDF", { askSheet = true }, enabled = !converting)
+                        BottomAction(LectorIcons.ToPdf, "A PDF", { onToCanvas(uri, rotation) })
                         BottomAction(LectorIcons.Share, "Compartir", { share(context, ready.info) })
                         BottomAction(LectorIcons.Info, "Detalles", { showInfo = true })
                     }
@@ -201,64 +170,11 @@ fun ImageViewerScreen(uri: Uri, onBack: () -> Unit, onOpenPdf: (Uri) -> Unit) {
             Modifier.align(Alignment.BottomCenter).padding(bottom = with(density) { padBottom.toDp() } + 8.dp),
         )
 
-        if (converting) {
-            Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator(color = c.accent)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Creando PDF…", color = c.text)
-                }
-            }
-        }
     }
 
-    if (askSheet && ready != null) {
-        SheetSizeDialog(
-            selected = sheetSize,
-            onSelect = { sheetSize = it },
-            onConfirm = { askSheet = false; createPdf.launch("${ready.title}.pdf") },
-            onDismiss = { askSheet = false },
-        )
-    }
     if (showInfo && ready != null) {
         InfoSheet(ready, onDismiss = { showInfo = false })
     }
-}
-
-@Composable
-private fun SheetSizeDialog(selected: SheetSize, onSelect: (SheetSize) -> Unit, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val c = LectorTheme.colors
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { androidx.compose.material3.Icon(LectorIcons.ToPdf, null) },
-        title = { Text("Convertir a PDF") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Tamaño de la hoja", color = c.textMuted, style = MaterialTheme.typography.labelMedium)
-                SheetSize.entries.forEach { size ->
-                    ChoiceCard(size == selected, { onSelect(size) }, Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(
-                                if (size == SheetSize.A4) "A4" else "Tamaño de la imagen",
-                                style = MaterialTheme.typography.titleSmall, color = c.text,
-                            )
-                            Text(
-                                if (size == SheetSize.A4) "Hoja estándar con margen, lista para imprimir."
-                                else "La hoja tiene la forma de la foto, sin bordes.",
-                                style = MaterialTheme.typography.bodySmall, color = c.textMuted,
-                            )
-                        }
-                    }
-                }
-                Text(
-                    "Se guarda una copia nueva; la imagen original no cambia.",
-                    style = MaterialTheme.typography.bodySmall, color = c.textMuted,
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Elegir dónde guardar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

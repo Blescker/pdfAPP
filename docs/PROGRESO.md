@@ -271,3 +271,52 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - Lo que sale de **Unir** y **Dividir** queda sin contraseña aunque la fuente la tuviera; Reordenar/Girar/Comprimir conservan la protección.
 - Android no deja elegir la raíz del almacenamiento ni "Descargas" entera como carpeta de destino: crea o elige una subcarpeta.
 - Escanear y el lienzo de "Imágenes a PDF" llegan en la Fase 8 (por ahora Imágenes a PDF abre una imagen y la pasa a PDF como antes).
+
+## v0.8: Fase 8, Lienzo y Escanear (2026-12-24)
+
+### Qué quedó
+**Lienzo ("Imagen a PDF")**: reemplaza al conversor viejo de una imagen. Se abre desde Herramientas → Imágenes a PDF
+(eliges varias), desde el visor de imágenes ("A PDF", respeta el giro) y al terminar de escanear.
+- Hoja **A4**, **Carta** o **Ajustar** (la hoja toma la forma de la primera imagen, sin margen). Vertical u horizontal y margen
+  editable (⚙, 0–30 mm; por defecto 10 mm).
+- Varias páginas: tira de miniaturas abajo (tocar cambia de página, mantener pulsado y arrastrar ordena, ✕ borra), "+ Página".
+  Cada imagen llega en su propia página; "Añadir" pone más imágenes en la página actual.
+- Arrastrar mueve; esquinas escalan **sin deformar**; los puntos de los lados estiran libre; el asa de arriba gira.
+- **Guías**: centro de la hoja, márgenes, bordes y las otras imágenes. A 8 dp se pega, se ve la línea naranja con su etiqueta
+  ("Centro", "Margen", "Borde", "Alineado") y vibra corto. Girar se pega a 0/90/180/270 (±5°) y muestra los grados.
+- Botones: Rotar 90°, Recortar (marco con 4 esquinas, Aplicar/Cancelar), Llenar hoja, Centrar, Quitar, Añadir.
+- **Crear PDF**: eliges calidad (Alta 300 ppp, Media 200, Baja 120) y dónde guardar. PdfBox arma el PDF con medidas reales
+  en mm; cada imagen va recortada y a los píxeles justos para la calidad.
+
+**Escanear** (Herramientas → Escanear). **Sin ML Kit**: la detección de bordes es propia.
+- Pide la cámara en el momento. Si la niegas, explica para qué es y ofrece "Abrir ajustes".
+- Vista previa de CameraX con la hoja marcada en verde. Con **Auto: sí**, cuando la hoja queda quieta ~1,2 s se captura sola
+  (el aro del disparador muestra el avance) y no repite la misma hoja. Flash auto / sí / no. Disparador manual siempre.
+- Cada foto: se vuelve a buscar la hoja en la foto completa, se endereza (perspectiva) y se aplica el filtro:
+  **Original**, **Documento** (quita sombras: blanco parejo y tinta negra) o **Gris**. Cambiar el filtro rehace todas las páginas.
+- La pila de miniaturas (con el número) abre la revisión: arrastrar las 4 esquinas, "Toda la foto", "Detectado", ver el resultado,
+  borrar, anterior/siguiente.
+- **Listo** → abre el lienzo en "Ajustar" con una página por hoja escaneada, para ordenar y crear el PDF.
+- Las fotos quedan solo en la caché de la app y se borran solas al día siguiente.
+
+### Pruebas
+- Nuevas: lienzo (tamaños, colocar, pegarse a centro/margen/objetos, escalar con y sin giro, estirar, recorte, matriz del PDF,
+  cambio de hoja, escala de decodificación), detector de bordes sobre imágenes sintéticas (hoja inclinada en mesa oscura,
+  hoja sobre fondo claro, perspectiva en horizontal, mesa vacía → nada, tarjeta chica → nada), quietud para la captura sola,
+  orden de esquinas, giro de coordenadas del sensor, tamaño de salida, filtro Documento con sombra; UI del lienzo.
+- `./gradlew assembleRelease testDebugUnitTest lintDebug` → OK (140 pruebas). Manifest combinado: solo **CAMERA** nuevo;
+  sin INTERNET, ACCESS_NETWORK_STATE ni almacenamiento.
+- En el emulador (release): permiso pedido al abrir, captura manual, revisión de esquinas, Listo → lienzo → PDF de 2 páginas que abre bien.
+  La cámara virtual del emulador no muestra una escena, así que la detección real se prueba en el teléfono.
+
+### Cómo probarlo
+1. Herramientas → Imágenes a PDF → elige 2 o 3 fotos. Arrastra una cerca del centro: debe pegarse con la línea naranja y vibrar.
+2. Agranda desde una esquina (no se deforma), gira con el asa de arriba (se pega a 90°), Recortar, Llenar hoja, Centrar.
+3. Cambia a Carta y a horizontal (⚙), mueve el margen. Reordena páginas arrastrando la miniatura. Crear PDF → Media.
+4. Herramientas → Escanear → pon una hoja sobre una mesa oscura y quédate quieto: se captura sola. Escanea 3 hojas.
+5. Toca la pila → corrige una esquina → Ver resultado. Cambia a Gris y vuelve a Documento. Listo → Crear PDF.
+
+### Límites conocidos
+- La detección necesita contraste entre la hoja y el fondo (hoja blanca sobre mesa clara funciona peor: ajusta las esquinas a mano).
+- Si Android cierra la app en segundo plano mientras armas el lienzo o escaneas, se pierde lo que no guardaste.
+- Las imágenes del lienzo se guardan como JPEG (las transparencias quedan sobre blanco).

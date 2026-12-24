@@ -73,11 +73,11 @@ fun ToolsScreen(
     onBack: () -> Unit,
     onMerge: () -> Unit,
     onTool: (ToolMode, Uri) -> Unit,
-    onOpen: suspend (Uri) -> Boolean,
+    onImages: (List<Uri>) -> Unit,
+    onScan: () -> Unit,
 ) {
     val context = LocalContext.current
     val c = context.appContainer
-    val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     // Sobrevive a girar la pantalla mientras el selector está abierto.
     var pending by rememberSaveable { mutableStateOf<ToolMode?>(null) }
@@ -90,8 +90,8 @@ fun ToolsScreen(
             onTool(mode, uri)
         }
     }
-    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch { onOpen(uri) }
+    val pickImages = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) onImages(uris)
     }
 
     ToolsContent(
@@ -99,10 +99,8 @@ fun ToolsScreen(
         onPick = { item ->
             when (item) {
                 ToolItem.MERGE -> onMerge()
-                ToolItem.IMAGES -> pickImage.launch(arrayOf("image/*"))
-                ToolItem.SCAN -> scope.launch {
-                    snackbar.showSnackbar("Escanear con la cámara llega en la próxima versión.", withDismissAction = true)
-                }
+                ToolItem.IMAGES -> pickImages.launch(arrayOf("image/*"))
+                ToolItem.SCAN -> onScan()
                 else -> {
                     pending = item.mode
                     pickPdf.launch(arrayOf("application/pdf"))
@@ -119,7 +117,7 @@ enum class ToolItem(val title: String, val detail: String, val icon: ImageVector
     ROTATE("Rotar páginas", "Endereza hojas al revés", LectorIcons.RotateRight, ToolMode.ROTATE),
     COMPRESS("Comprimir", "Baja el peso del archivo", LectorIcons.Compress, ToolMode.COMPRESS),
     ORGANIZE("Reordenar", "Mueve o borra páginas", LectorIcons.Reorder, ToolMode.ORGANIZE),
-    IMAGES("Imágenes a PDF", "Abre una imagen y pásala a PDF", LectorIcons.Image, null),
+    IMAGES("Imágenes a PDF", "Arma hojas con tus imágenes", LectorIcons.Image, null),
     EXPORT("Exportar imágenes", "Páginas a PNG o JPG", LectorIcons.Export, ToolMode.EXPORT),
     SCAN("Escanear", "Con la cámara", LectorIcons.Camera, null),
 }

@@ -16,6 +16,8 @@ room = "2.8.4"
 # PdfBox-Android (Apache 2.0): índice del PDF ahora; editar en la Fase 5.
 pdfbox = "2.0.27.0"
 ksp = "2.3.16"
+# CameraX (Apache 2.0): escáner. Sin ML Kit: la detección de bordes es propia.
+camera = "1.6.1"
 junit = "4.13.2"
 robolectric = "4.16.1"
 androidxTest = "1.7.0"
@@ -33,6 +35,10 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camera" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
 pdf-viewer = { module = "androidx.pdf:pdf-viewer", version.ref = "pdf" }
 pdf-document-service = { module = "androidx.pdf:pdf-document-service", version.ref = "pdf" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }

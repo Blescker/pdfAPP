@@ -5,7 +5,13 @@ import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import pe.blesscker.lector.core.canvas.Paper
+import pe.blesscker.lector.core.canvas.Sheet
+import pe.blesscker.lector.ui.canvas.CanvasScreen
+import pe.blesscker.lector.ui.scan.ScanScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -42,6 +48,8 @@ object Routes {
     const val TOOLS = "tools"
     const val MERGE = "tools/merge"
     const val TOOL = "tool?mode={mode}&uri={uri}&page={page}"
+    const val CANVAS = "canvas"
+    const val SCAN = "scan"
     fun tool(mode: ToolMode, uri: Uri, page: Int = -1) =
         "tool?mode=${mode.name}&uri=" + Uri.encode(uri.toString()) + "&page=$page"
     fun reader(uri: Uri) = "reader?uri=" + Uri.encode(uri.toString())
@@ -107,7 +115,25 @@ fun LectorNavHost(incoming: Flow<Uri>) {
                 onBack = { nav.popBackStack() },
                 onMerge = { nav.navigate(Routes.MERGE) { launchSingleTop = true } },
                 onTool = { mode, uri -> nav.navigate(Routes.tool(mode, uri)) { launchSingleTop = true } },
-                onOpen = ::open,
+                onImages = { uris ->
+                    c.canvasInbox.put(uris)
+                    nav.navigate(Routes.CANVAS) { launchSingleTop = true }
+                },
+                onScan = { nav.navigate(Routes.SCAN) { launchSingleTop = true } },
+            )
+        }
+        composable(Routes.CANVAS) {
+            val req = remember { c.canvasInbox.take() }
+            val title = rememberSaveable { req.title }
+            CanvasScreen(req.uris, req.sheet, req.angle, title, onBack = { nav.popBackStack() })
+        }
+        composable(Routes.SCAN) {
+            ScanScreen(
+                onBack = { nav.popBackStack() },
+                onDone = { pages ->
+                    c.canvasInbox.put(pages, Sheet(Paper.FIT), title = "Escaneo")
+                    nav.navigate(Routes.CANVAS) { popUpTo(Routes.SCAN) { inclusive = true } }
+                },
             )
         }
         composable(Routes.MERGE) {
@@ -151,7 +177,10 @@ fun LectorNavHost(incoming: Flow<Uri>) {
         }
         composable(Routes.IMAGE, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
-            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() }, onOpenPdf = { scope.launch { open(it) } })
+            ImageViewerScreen(uri = uri, onBack = { nav.popBackStack() }, onToCanvas = { u, rotation ->
+                c.canvasInbox.put(listOf(u), angle = rotation.toFloat())
+                nav.navigate(Routes.CANVAS) { launchSingleTop = true }
+            })
         }
         composable(Routes.TEXT, arguments = uriArg) { entry ->
             val uri = Uri.parse(entry.arguments?.getString("uri").orEmpty())
