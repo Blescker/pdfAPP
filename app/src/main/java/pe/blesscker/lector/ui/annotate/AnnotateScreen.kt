@@ -142,6 +142,10 @@ fun AnnotateScreen(vm: AnnotateViewModel, documentTitle: String, onFinished: (Sa
             override fun onAddNote(at: Pt, text: String) = vm.addNote(at, text)
             override fun onEditNote(old: Annot.Note, text: String) = vm.editNote(old, text)
             override fun onErase(list: List<Annot>) = vm.erase(list)
+            override fun onPickText(at: Pt, hit: Annot.TextEdit?) = vm.pickText(at, hit)
+            override fun onConfirmTextEdit(text: String) = vm.confirmTextEdit(text)
+            override fun onCancelTextEdit() = vm.cancelTextEdit()
+            override fun onClearNotice() = vm.clearNotice()
         },
     )
 
@@ -194,6 +198,10 @@ interface AnnotateActions {
     fun onAddNote(at: Pt, text: String)
     fun onEditNote(old: Annot.Note, text: String)
     fun onErase(list: List<Annot>)
+    fun onPickText(at: Pt, hit: Annot.TextEdit?) {}
+    fun onConfirmTextEdit(text: String) {}
+    fun onCancelTextEdit() {}
+    fun onClearNotice() {}
 }
 
 /** Diálogo para escribir texto o una nota. */
@@ -235,6 +243,7 @@ fun AnnotateContent(ui: AnnotateUi, actions: AnnotateActions) {
                                 ui.tool == AnnotTool.TEXT && hit is Annot.FreeText -> editing = Editing.EditText(hit)
                                 ui.tool == AnnotTool.TEXT -> editing = Editing.NewText(pt)
                                 ui.tool == AnnotTool.NOTE -> editing = Editing.NewNote(pt)
+                                ui.tool == AnnotTool.EDIT -> actions.onPickText(pt, hit as? Annot.TextEdit)
                                 else -> openNote = null
                             }
                         },
@@ -250,7 +259,9 @@ fun AnnotateContent(ui: AnnotateUi, actions: AnnotateActions) {
                         },
                     )
                     if (ui.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = c.accent)
-                    val hint = hintFor(ui)
+                    val notice = ui.notice
+                    LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(5000); actions.onClearNotice() } }
+                    val hint = notice ?: hintFor(ui)
                     if (hint != null) {
                         Text(
                             hint,
@@ -261,6 +272,7 @@ fun AnnotateContent(ui: AnnotateUi, actions: AnnotateActions) {
                                 .padding(top = 8.dp, start = 16.dp, end = 16.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(c.surface.copy(alpha = 0.94f))
+                                .then(if (notice != null) Modifier.clickable { actions.onClearNotice() }.testTag("annot_notice") else Modifier)
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -280,6 +292,18 @@ fun AnnotateContent(ui: AnnotateUi, actions: AnnotateActions) {
             }
         }
         AnnotateToolbar(ui, actions)
+    }
+
+    ui.textDraft?.let { d ->
+        TextEntryDialog(
+            title = "Editar texto del PDF",
+            initial = d.text,
+            placeholder = "Escribe el texto nuevo",
+            note = "Se escribe con la misma fuente (${d.fontLabel}, ${"%.1f".format(java.util.Locale.ROOT, d.sizePt).removeSuffix(".0")} pt) y color. Déjalo vacío para borrarlo.",
+            allowEmpty = true,
+            onConfirm = actions::onConfirmTextEdit,
+            onDismiss = actions::onCancelTextEdit,
+        )
     }
 
     editing?.let { e ->
@@ -320,6 +344,7 @@ private fun hintFor(ui: AnnotateUi): String? {
         AnnotTool.PEN -> "Dibuja con un dedo · dos dedos para mover y acercar"
         AnnotTool.TEXT -> "Toca donde quieras escribir"
         AnnotTool.NOTE -> "Toca donde quieras dejar la nota"
+        AnnotTool.EDIT -> if (page.glyphs.isEmpty()) "Esta página no tiene texto que se pueda editar" else "Toca el texto del PDF que quieras cambiar"
         AnnotTool.ERASER -> "Toca o arrastra sobre lo que quieras borrar"
     }
 }
@@ -369,6 +394,7 @@ private val AnnotTool.icon get() = when (this) {
     AnnotTool.UNDERLINE -> LectorIcons.Underline
     AnnotTool.PEN -> LectorIcons.Pen
     AnnotTool.TEXT -> LectorIcons.TextTool
+    AnnotTool.EDIT -> LectorIcons.EditText
     AnnotTool.NOTE -> LectorIcons.Note
     AnnotTool.ERASER -> LectorIcons.Eraser
 }
@@ -485,6 +511,10 @@ private fun PageCanvas(
         var zoom by remember(page.index) { mutableFloatStateOf(1f) }
         var pan by remember(page.index) { mutableStateOf(Offset.Zero) }
         var draft by remember(page.index) { mutableStateOf<Draft?>(null) }
+        // "Mover": con zoom, un dedo recorre la página en vez de dibujar.
+        var moveMode by remember(page.index) { mutableStateOf(false) }
+        LaunchedEffect(zoom > 1.01f) { if (zoom <= 1.01f) moveMode = false }
+        val moveState = rememberUpdatedState(moveMode)
 
         fun clampPan(p: Offset, z: Float): Offset {
             fun axis(v: Float, size: Float, container: Float, o: Float): Float {
@@ -515,6 +545,9 @@ private fun PageCanvas(
                 val glyphs = u.page?.glyphs.orEmpty()
                 val slopPt = 10f / (fit * zoom) * density.density
                 val start = toPt(down.position)
+                // Las herramientas de tocar (texto, nota, editar) mueven la página al arrastrar.
+                val tapTool = u.tool == AnnotTool.TEXT || u.tool == AnnotTool.NOTE || u.tool == AnnotTool.EDIT
+                val panOnly = moveState.value || tapTool
                 var transforming = false
                 var moved = false
                 val stroke = ArrayList<Pt>().apply { add(start) }
@@ -524,7 +557,7 @@ private fun PageCanvas(
                     state.value.annotations.filter { it.hit(p.x, p.y, slopPt) }.forEach { erased += it.id }
                     draft = Draft.Erasing(erased.toSet())
                 }
-                if (u.tool == AnnotTool.ERASER) eraseAt(start)
+                if (u.tool == AnnotTool.ERASER && !panOnly) eraseAt(start)
                 while (true) {
                     val event = awaitPointerEvent()
                     val pressed = event.changes.filter { it.pressed }
@@ -540,9 +573,14 @@ private fun PageCanvas(
                         event.changes.forEach { it.consume() }
                         continue
                     }
-                    if (transforming) { event.changes.forEach { it.consume() }; continue }
                     val ch0 = pressed.first()
                     if (!moved && (ch0.position - down.position).getDistance() > touchSlop) moved = true
+                    // Tras pellizcar, el dedo que queda mueve la página; lo mismo en modo Mover.
+                    if (transforming || panOnly) {
+                        if (transforming || moved) pan = clampPan(pan + ch0.positionChange(), zoom)
+                        event.changes.forEach { it.consume() }
+                        continue
+                    }
                     if (moved) {
                         val p = toPt(ch0.position)
                         when (u.tool) {
@@ -567,7 +605,9 @@ private fun PageCanvas(
                     }
                     ch0.consume()
                 }
-                if (transforming) { draft = null; return@awaitEachGesture }
+                if (transforming || (panOnly && moved)) { draft = null; return@awaitEachGesture }
+                // En modo Mover, tocar no dibuja ni marca.
+                if (moveState.value && !tapTool) { draft = null; return@awaitEachGesture }
                 val d = draft
                 draft = null
                 val now = state.value
@@ -594,7 +634,7 @@ private fun PageCanvas(
                         val gone = now.annotations.filter { it.id in erased }
                         if (gone.isNotEmpty()) eraseCb.value(gone)
                     }
-                    AnnotTool.TEXT, AnnotTool.NOTE -> if (!moved) {
+                    AnnotTool.TEXT, AnnotTool.NOTE, AnnotTool.EDIT -> if (!moved) {
                         tapCb.value(start, now.annotations.lastOrNull { it.hit(start.x, start.y, slopPt) })
                     }
                 }
@@ -603,6 +643,7 @@ private fun PageCanvas(
 
         val bitmap = remember(page.bitmap) { page.bitmap?.asImageBitmap() }
         val textPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SANS_SERIF } }
+        val editMark = LectorTheme.colors.accent
         val d = draft
         Canvas(Modifier.fillMaxSize().then(gestures)) {
             withTransform({
@@ -621,11 +662,41 @@ private fun PageCanvas(
                 }
                 val erasing = (d as? Draft.Erasing)?.ids.orEmpty()
                 ui.annotations.forEach { a -> drawAnnot(a, textPaint, scale, faded = a.id in erasing) }
+                if (ui.tool == AnnotTool.EDIT) ui.annotations.forEach { a ->
+                    if (a is Annot.TextEdit) {
+                        val b = a.box.outset(1.5f)
+                        drawRect(editMark, Offset(b.left, b.top), Size(b.width, b.height), style = Stroke(width = 1.2f / scale * density.density))
+                    }
+                }
                 when (d) {
                     is Draft.Marks -> drawMarkup(d.rects, ui.color.argb, ui.tool == AnnotTool.UNDERLINE)
                     is Draft.Stroke -> drawInk(listOf(d.points), ui.color.argb, AnnotStyle.PEN_WIDTH, 1f)
                     else -> Unit
                 }
+            }
+        }
+
+        if (zoom > 1.01f) {
+            val c = LectorTheme.colors
+            Row(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(12.dp)
+                    .heightIn(min = 44.dp)
+                    .shadow(4.dp, RoundedCornerShape(22.dp))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(if (moveMode) c.accent else c.surface)
+                    .clickable(role = Role.Switch) { moveMode = !moveMode }
+                    .semantics { selected = moveMode }
+                    .padding(horizontal = 16.dp)
+                    .testTag("annot_move"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (moveMode) "Mover: activado" else "Mover",
+                    color = if (moveMode) c.bg else c.text,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                )
             }
         }
 
@@ -690,6 +761,10 @@ private fun DrawScope.drawAnnot(a: Annot, paint: Paint, scale: Float, faded: Boo
                 drawContext.canvas.nativeCanvas.drawText(line, a.rect.left + pad + 1f, a.rect.top + pad + a.fontSize * (0.9f + 1.25f * i), paint)
             }
         }
+        // El texto cambiado ya está en la imagen de la página; aquí solo se marca al borrarlo.
+        is Annot.TextEdit -> if (faded) {
+            drawRect(Color(0xFFE5484D).copy(alpha = 0.18f), Offset(a.box.left, a.box.top), Size(a.box.width, a.box.height))
+        }
         is Annot.Note -> {
             val b = a.bounds()
             drawRoundRect(Color(a.color).copy(alpha = alpha), Offset(b.left, b.top), Size(b.width, b.height), CornerRadius(4f))
@@ -734,7 +809,15 @@ private fun NoteCard(note: Annot.Note, onEdit: () -> Unit, onDelete: () -> Unit,
 }
 
 @Composable
-private fun TextEntryDialog(title: String, initial: String, placeholder: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+private fun TextEntryDialog(
+    title: String,
+    initial: String,
+    placeholder: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    note: String? = null,
+    allowEmpty: Boolean = false,
+) {
     var text by remember { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -742,6 +825,8 @@ private fun TextEntryDialog(title: String, initial: String, placeholder: String,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (note != null) Text(note, color = LectorTheme.colors.textMuted, style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(AnnotStyle.MAX_TEXT) },
@@ -750,9 +835,10 @@ private fun TextEntryDialog(title: String, initial: String, placeholder: String,
                 maxLines = 6,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("annot_text_field"),
             )
+          }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank(), modifier = Modifier.testTag("annot_text_ok")) { Text("Listo") }
+            TextButton(onClick = { onConfirm(text) }, enabled = allowEmpty || text.isNotBlank(), modifier = Modifier.testTag("annot_text_ok")) { Text("Listo") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )

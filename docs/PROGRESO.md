@@ -416,3 +416,28 @@ APK: `Lector-0.5.apk` en la raíz del proyecto. Se instala encima de la 0.4.
 - Límites para no colgar el teléfono: 5 000 filas × 200 columnas por hoja, 20 000 bloques por documento, entradas del zip de
   hasta 40 MB (160 MB en total). Si se pasa, se muestra lo que entra y se avisa.
 - Presentaciones (.pptx, .odp) no están en el plan.
+
+## v1.1: editar texto del PDF, moverse con zoom en Anotar y zoom en Word/Excel — 2026-12-24
+
+### Qué quedó
+- **Anotar → Editar** (herramienta nueva): tocas un texto del PDF, se abre con la línea entera y la cambias.
+  Se borra el texto original del contenido de la página (no se tapa con un recuadro) y se escribe el nuevo con la **misma fuente,
+  tamaño, color, espaciado y posición**. Vacío = borrarlo. La vista previa se vuelve a dibujar con el PDF real.
+  Tocar un texto ya editado reabre esa edición; deshacer/rehacer funciona igual que con las demás anotaciones.
+- **Moverse con zoom en Anotar**: después de pellizcar, un dedo mueve la página. Con Texto, Nota y Editar un dedo siempre mueve
+  (tocar sigue colocando o editando). Con zoom aparece el botón flotante **Mover** para mover la hoja con Lápiz, Resaltar, etc.
+- **Word, Excel y OpenDocument**: pellizcar para zoom (60 %–300 %). La etiqueta "NN % · volver a 100 %" lo deja como estaba.
+
+### Límites (dichos de frente)
+- Si el PDF trae la fuente recortada (solo las letras que usaba) y escribes una letra que no está, se escribe con la estándar más
+  parecida (Helvetica, Times o Courier, con su negrita/cursiva) y la app avisa.
+- El texto escaneado (OCR invisible) no se puede editar: es una foto.
+- Texto dentro de formularios XObject: se tapa con el color de fondo en vez de borrarse.
+- Si el dueño del PDF prohíbe modificarlo, la app no deja editar.
+
+### Cómo probarlo
+1. Abre un PDF → Anotar → Editar → toca un título → cámbialo → Listo. Debe verse con la misma letra. Guardar copia y abrirla.
+2. Pellizca para acercar y mueve con un dedo (con Texto/Editar directo; con Lápiz activa "Mover").
+3. Abre un .docx y un .xlsx y pellizca.
+
+Pruebas: `PdfTextEditTest` (8) y `OfficeZoomTest`.

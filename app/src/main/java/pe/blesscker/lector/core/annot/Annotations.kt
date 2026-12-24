@@ -1,5 +1,6 @@
 package pe.blesscker.lector.core.annot
 
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -49,7 +50,7 @@ enum class AnnotColor(val argb: Int, val label: String) {
 }
 
 enum class AnnotTool(val label: String) {
-    HIGHLIGHT("Resaltar"), UNDERLINE("Subrayar"), PEN("Lápiz"), TEXT("Texto"), NOTE("Nota"), ERASER("Borrar")
+    HIGHLIGHT("Resaltar"), UNDERLINE("Subrayar"), PEN("Lápiz"), TEXT("Texto"), EDIT("Editar"), NOTE("Nota"), ERASER("Borrar")
 }
 
 /** Medidas comunes para que lo que se ve al anotar sea lo que se guarda. */
@@ -113,6 +114,59 @@ sealed interface Annot {
     ) : Annot {
         override fun bounds() = PtRect(at.x, at.y, at.x + AnnotStyle.NOTE_SIZE, at.y + AnnotStyle.NOTE_SIZE)
         override fun hit(x: Float, y: Float, slop: Float) = bounds().contains(x, y, slop)
+    }
+
+    /**
+     * Cambio del texto que ya trae el PDF: se quitan las letras [targets] (su orden en el contenido de
+     * la página) y se escribe [text] en su lugar con la misma fuente, tamaño y color. Siempre es nueva.
+     */
+    data class TextEdit(
+        override val id: Long, override val page: Int, override val color: Int,
+        val box: PtRect, val text: String, val original: String, val targets: List<Int>,
+        /** Color del fondo bajo el texto, por si alguna letra no se puede quitar y hay que taparla. */
+        val background: Int,
+        val fontLabel: String, val sizePt: Float,
+    ) : Annot {
+        override val source: Int? get() = null
+        override fun bounds() = box
+        override fun hit(x: Float, y: Float, slop: Float) = box.contains(x, y, slop)
+    }
+}
+
+/** Arma un renglón editable a partir de las letras de una línea. */
+object TextRuns {
+    /**
+     * [boxes] son las letras de un mismo renglón ordenadas de izquierda a derecha y [chars] su texto.
+     * Desde la letra [hit] se extiende a los lados mientras las letras estén cerca (menos de 1,5 veces
+     * su altura). Devuelve las letras elegidas y su texto, con espacios donde hay huecos.
+     */
+    fun expand(boxes: List<PtRect>, chars: List<String>, hit: Int): Pair<List<Int>, String> {
+        if (hit !in boxes.indices) return emptyList<Int>() to ""
+        val h = boxes[hit].height.coerceAtLeast(0.5f)
+        var a = hit
+        var b = hit
+        var right = boxes[hit].right
+        while (b < boxes.lastIndex && boxes[b + 1].left - right < h * 1.5f) { b++; right = max(right, boxes[b].right) }
+        var left = boxes[hit].left
+        while (a > 0) {
+            // La letra anterior termina antes del borde izquierdo del grupo.
+            if (left - boxes[a - 1].right >= h * 1.5f) break
+            a--; left = min(left, boxes[a].left)
+        }
+        val sb = StringBuilder()
+        var prev: PtRect? = null
+        var prevChar = ""
+        for (i in a..b) {
+            val box = boxes[i]
+            val ch = chars[i]
+            val p = prev
+            // Letra repetida encima de otra (negrita falsa): se quita pero no se escribe dos veces.
+            if (p != null && ch == prevChar && abs(box.left - p.left) < h * 0.1f) continue
+            if (p != null && box.left - p.right > h * 0.25f && !sb.endsWith(" ") && ch.isNotBlank()) sb.append(' ')
+            if (ch.isBlank()) { if (sb.isNotEmpty() && !sb.endsWith(" ")) sb.append(' ') } else sb.append(ch)
+            prev = box; prevChar = ch
+        }
+        return (a..b).toList() to sb.toString().trim()
     }
 }
 

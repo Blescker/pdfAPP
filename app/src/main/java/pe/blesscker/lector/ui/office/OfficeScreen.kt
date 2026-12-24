@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -50,6 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -238,26 +246,68 @@ private fun Notice(doc: OfficeDocument) {
 
 // ---------- Documento de texto ----------
 
-@Composable
-private fun DocumentView(doc: OfficeDocument) {
-    SelectionContainer(Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            item { Notice(doc) }
-            itemsIndexed(doc.blocks) { _, b -> BlockView(b, doc) }
-        }
+/** Límites del zoom con dos dedos en documentos y hojas. */
+internal object OfficeZoom {
+    const val MIN = 0.6f
+    const val MAX = 3f
+    fun next(current: Float, factor: Float): Float = (current * factor).coerceIn(MIN, MAX)
+}
+
+/**
+ * Zoom con dos dedos. Mira los toques antes que la lista (pase Initial): con dos dedos se queda con
+ * el gesto para que la lista no se desplace; con uno no hace nada y la lista se mueve normal.
+ */
+private fun Modifier.pinchZoom(onZoom: (Float) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        do {
+            val e = awaitPointerEvent(PointerEventPass.Initial)
+            if (e.changes.count { it.pressed } >= 2) {
+                val z = e.calculateZoom()
+                if (z != 1f) onZoom(z)
+                e.changes.forEach { it.consume() }
+            }
+        } while (e.changes.any { it.pressed })
     }
 }
 
 @Composable
-private fun BlockView(b: Block, doc: OfficeDocument) {
+private fun ZoomBadge(zoom: Float, onReset: () -> Unit, modifier: Modifier) {
+    val c = LectorTheme.colors
+    if (abs(zoom - 1f) < 0.02f) return
+    Box(
+        modifier.heightIn(min = 44.dp).background(c.surface, RoundedCornerShape(22.dp)).border(1.dp, c.line, RoundedCornerShape(22.dp))
+            .clickable(onClick = onReset).padding(horizontal = 14.dp).testTag("office_zoom"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("${(zoom * 100).roundToInt()} % · volver a 100 %", color = c.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun DocumentView(doc: OfficeDocument) {
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    Box(Modifier.fillMaxSize().pinchZoom { zoom = OfficeZoom.next(zoom, it) }) {
+        SelectionContainer(Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize().navigationBarsPadding(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                item { Notice(doc) }
+                itemsIndexed(doc.blocks) { _, b -> BlockView(b, doc, zoom) }
+            }
+        }
+        ZoomBadge(zoom, { zoom = 1f }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(12.dp))
+    }
+}
+
+@Composable
+private fun BlockView(b: Block, doc: OfficeDocument, z: Float) {
     val pad = Modifier.padding(horizontal = 20.dp)
     when (b) {
-        is Para -> ParaView(b, pad)
-        is Table -> TableView(b, Modifier.padding(vertical = 8.dp))
-        is Picture -> PictureView(b, doc, pad.padding(vertical = 8.dp))
+        is Para -> ParaView(b, pad, z)
+        is Table -> TableView(b, Modifier.padding(vertical = 8.dp), z)
+        is Picture -> PictureView(b, doc, pad.padding(vertical = 8.dp), z)
     }
 }
 
@@ -281,16 +331,16 @@ fun annotated(runs: List<TextRun>): AnnotatedString = buildAnnotatedString {
 }
 
 @Composable
-private fun ParaView(p: Para, modifier: Modifier) {
+private fun ParaView(p: Para, modifier: Modifier, z: Float) {
     val c = LectorTheme.colors
-    if (p.runs.isEmpty()) { Spacer(Modifier.height(10.dp)); return }
-    val size = when (p.heading) { 1 -> 23f; 2 -> 19.5f; 3 -> 17f; 4, 5, 6 -> 15.5f; else -> 15.5f }
+    if (p.runs.isEmpty()) { Spacer(Modifier.height((10 * z).dp)); return }
+    val size = z * when (p.heading) { 1 -> 23f; 2 -> 19.5f; 3 -> 17f; 4, 5, 6 -> 15.5f; else -> 15.5f }
     val weight = if (p.heading in 1..3) FontWeight.SemiBold else if (p.heading > 0) FontWeight.Medium else FontWeight.Normal
     val align = when (p.align) { Align.CENTER -> TextAlign.Center; Align.END -> TextAlign.End; Align.JUSTIFY -> TextAlign.Justify; Align.START -> TextAlign.Start }
     val top = if (p.heading > 0) (if (p.heading == 1) 18.dp else 12.dp) else 3.dp
-    Row(modifier.fillMaxWidth().padding(top = top, bottom = 3.dp, start = (p.level * 18).dp)) {
+    Row(modifier.fillMaxWidth().padding(top = top * z, bottom = 3.dp, start = (p.level * 18 * z).dp)) {
         if (p.marker != null) {
-            Text(p.marker, Modifier.widthIn(min = 22.dp).padding(end = 6.dp), color = c.textMuted, fontSize = size.sp, lineHeight = (size * 1.45f).sp)
+            Text(p.marker, Modifier.widthIn(min = (22 * z).dp).padding(end = 6.dp), color = c.textMuted, fontSize = size.sp, lineHeight = (size * 1.45f).sp)
         }
         Text(
             annotated(p.runs),
@@ -314,7 +364,7 @@ internal fun columnWidths(rows: List<List<String>>, columns: Int, min: Float, ma
 }
 
 @Composable
-private fun TableView(t: Table, modifier: Modifier) {
+private fun TableView(t: Table, modifier: Modifier, z: Float) {
     val c = LectorTheme.colors
     val cols = t.columns
     if (cols == 0) return
@@ -330,13 +380,13 @@ private fun TableView(t: Table, modifier: Modifier) {
                     for (cell in row) {
                         val span = cell.span.coerceIn(1, (cols - col).coerceAtLeast(1))
                         var w = 0.dp
-                        for (i in col until col + span) w += widths.getOrElse(i) { 64.dp }
+                        for (i in col until col + span) w += widths.getOrElse(i) { 64.dp } * z
                         Column(
                             Modifier.width(w).fillMaxHeight().border(0.5.dp, c.line)
                                 .background(if (r == 0) c.surface2 else c.surface).padding(horizontal = 8.dp, vertical = 6.dp),
                         ) {
                             cell.paras.forEach { p ->
-                                Text(annotated(p.runs), color = c.text, fontSize = 14.sp, lineHeight = 19.sp,
+                                Text(annotated(p.runs), color = c.text, fontSize = (14 * z).sp, lineHeight = (19 * z).sp,
                                     textAlign = when (p.align) { Align.CENTER -> TextAlign.Center; Align.END -> TextAlign.End; else -> TextAlign.Start },
                                     modifier = Modifier.fillMaxWidth())
                             }
@@ -345,7 +395,7 @@ private fun TableView(t: Table, modifier: Modifier) {
                     }
                     // Fila más corta que la tabla: se completa con celdas vacías.
                     while (col < cols) {
-                        Box(Modifier.width(widths[col]).fillMaxHeight().border(0.5.dp, c.line).background(c.surface))
+                        Box(Modifier.width(widths[col] * z).fillMaxHeight().border(0.5.dp, c.line).background(c.surface))
                         col++
                     }
                 }
@@ -355,7 +405,7 @@ private fun TableView(t: Table, modifier: Modifier) {
 }
 
 @Composable
-private fun PictureView(p: Picture, doc: OfficeDocument, modifier: Modifier) {
+private fun PictureView(p: Picture, doc: OfficeDocument, modifier: Modifier, z: Float) {
     val c = LectorTheme.colors
     val bitmap by produceState<Bitmap?>(null, p.path) {
         value = withContext(Dispatchers.IO) { doc.images[p.path]?.let { OfficeImages.decode(it, 1600) } }
@@ -366,7 +416,7 @@ private fun PictureView(p: Picture, doc: OfficeDocument, modifier: Modifier) {
         p.widthPt != null && p.heightPt != null && p.heightPt > 0f -> p.widthPt / p.heightPt
         else -> 1.5f
     }.coerceIn(0.2f, 6f)
-    val maxW = (p.widthPt ?: 2000f).times(1.33f).dp
+    val maxW = (p.widthPt ?: 2000f).times(1.33f * z).dp
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
         Box(Modifier.widthIn(max = maxW).fillMaxWidth().aspectRatio(ratio).background(c.surface2)) {
             if (b != null) Image(b.asImageBitmap(), "Imagen del documento", Modifier.fillMaxSize())
@@ -405,30 +455,35 @@ private fun SheetsView(doc: OfficeDocument) {
         if (sheet.rows.isEmpty()) {
             Text("Esta hoja está vacía.", Modifier.padding(24.dp), color = c.textMuted)
         } else {
-            SheetGrid(sheet)
+            var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+            Box(Modifier.fillMaxSize().pinchZoom { zoom = OfficeZoom.next(zoom, it) }) {
+                SheetGrid(sheet, zoom)
+                ZoomBadge(zoom, { zoom = 1f }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(12.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun SheetGrid(sheet: Sheet) {
+private fun SheetGrid(sheet: Sheet, z: Float) {
     val c = LectorTheme.colors
     val cols = sheet.columns
-    val widths = remember(sheet) { columnWidths(sheet.rows, cols, 56f, 220f, 7.2f) }
-    val headW = (sheet.rows.size.toString().length * 9 + 18).dp
+    val base = remember(sheet) { columnWidths(sheet.rows, cols, 56f, 220f, 7.2f) }
+    val widths = remember(base, z) { base.map { it * z } }
+    val headW = ((sheet.rows.size.toString().length * 9 + 18) * z).dp
     val hScroll = remember(sheet) { ScrollState(0) }
     LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().padding(top = 4.dp)) {
         stickyHeaderCompat {
             Row(Modifier.background(c.surface2)) {
-                HeadCell("", headW)
+                HeadCell("", headW, z)
                 Row(Modifier.horizontalScroll(hScroll)) {
-                    for (i in 0 until cols) HeadCell(CellValues.columnName(i), widths[i])
+                    for (i in 0 until cols) HeadCell(CellValues.columnName(i), widths[i], z)
                 }
             }
         }
         itemsIndexed(sheet.rows) { r, row ->
             Row(Modifier.height(IntrinsicSize.Min)) {
-                HeadCell((r + 1).toString(), headW)
+                HeadCell((r + 1).toString(), headW, z)
                 Row(Modifier.horizontalScroll(hScroll)) {
                     for (i in 0 until cols) {
                         val v = row.getOrNull(i).orEmpty()
@@ -436,8 +491,8 @@ private fun SheetGrid(sheet: Sheet) {
                         Text(
                             v,
                             Modifier.width(widths[i]).fillMaxHeight().background(c.surface).border(0.5.dp, c.line)
-                                .padding(horizontal = 6.dp, vertical = 5.dp),
-                            color = c.text, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                                .padding(horizontal = (6 * z).dp, vertical = (5 * z).dp),
+                            color = c.text, fontSize = (13 * z).sp, lineHeight = (17 * z).sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                             textAlign = if (numeric) TextAlign.End else TextAlign.Start,
                         )
                     }
@@ -451,13 +506,13 @@ private fun SheetGrid(sheet: Sheet) {
 }
 
 @Composable
-private fun HeadCell(text: String, width: Dp) {
+private fun HeadCell(text: String, width: Dp, z: Float) {
     val c = LectorTheme.colors
     Box(
-        Modifier.width(width).fillMaxHeight().heightIn(min = 28.dp).background(c.surface2).border(0.5.dp, c.line),
+        Modifier.width(width).fillMaxHeight().heightIn(min = (28 * z).dp).background(c.surface2).border(0.5.dp, c.line),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = c.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = c.textMuted, fontSize = (12 * z).sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 

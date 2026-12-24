@@ -54,6 +54,33 @@ class PdfBoxAnnotations(context: Context) {
         AnnotSession(input.use { load(it, password) })
     }
 
+    /**
+     * Imagen de la página [page] con los cambios de texto [edits] ya hechos, de [widthPx] de ancho.
+     * Se escribe la página en un PDF temporal y se dibuja con el PdfRenderer del sistema: lo que se
+     * ve es lo que se va a guardar.
+     */
+    suspend fun renderEdited(session: AnnotSession, page: Int, edits: List<Annot.TextEdit>, widthPx: Int): android.graphics.Bitmap =
+        withContext(Dispatchers.IO) {
+            init()
+            val file = tempFile(app, "edit")
+            try {
+                session.previewPage(page, edits, file)
+                android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                    android.graphics.pdf.PdfRenderer(fd).use { r ->
+                        r.openPage(0).use { p ->
+                            val h = (widthPx.toFloat() * p.height / p.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                            val bmp = android.graphics.Bitmap.createBitmap(widthPx, h, android.graphics.Bitmap.Config.ARGB_8888)
+                            bmp.eraseColor(android.graphics.Color.WHITE)
+                            p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            bmp
+                        }
+                    }
+                }
+            } finally {
+                file.delete()
+            }
+        }
+
     /** Guarda el PDF con los cambios en [dest] (un archivo nuevo elegido con "Guardar copia"). */
     suspend fun saveCopy(src: Uri, password: String?, added: List<Annot>, removed: Set<SourceRef>, dest: Uri) =
         editCopy(src, password, dest) { AnnotWriter.apply(it, added, removed) }
@@ -185,6 +212,44 @@ class AnnotSession internal constructor(private val doc: PDDocument) : AutoClose
 
     val isEncrypted: Boolean get() = doc.isEncrypted
 
+    private val scans = HashMap<Int, PageScan>()
+
+    private fun scan(page: Int): PageScan = scans.getOrPut(page) { GlyphScanner.scan(doc.getPage(page)) }
+
+    /** El renglón del PDF que hay en (x, y) (espacio de pantalla), para la herramienta Editar. */
+    fun pickRun(page: Int, x: Float, y: Float): RunPick = synchronized(lock) {
+        if (!doc.currentAccessPermission.canModify()) {
+            return RunPick.Refused("El dueño del PDF no permite cambiar su contenido.")
+        }
+        runCatching { TextEditing.pick(scan(page), geometryOf(doc.getPage(page)), x, y) }
+            .getOrElse { RunPick.Refused("No se pudo leer el texto de esta página.") }
+    }
+
+    /** true si [text] se puede escribir con la misma fuente que la letra [first] de la página. */
+    fun sameFont(page: Int, first: Int, text: String): Boolean = synchronized(lock) {
+        val rec = scan(page).glyphs.getOrNull(first) ?: return false
+        TextEditing.canWrite(rec.font, text)
+    }
+
+    fun similarFontLabel(page: Int, first: Int): String = synchronized(lock) {
+        scan(page).glyphs.getOrNull(first)?.let { TextEditing.similarLabel(it.font) } ?: "Helvetica"
+    }
+
+    /**
+     * Vista previa: copia la página con las ediciones de texto aplicadas en un PDF
+     * de una página dentro de [out]. Así lo que se ve es lo que se guarda.
+     */
+    fun previewPage(page: Int, edits: List<Annot.TextEdit>, out: java.io.File) = synchronized(lock) {
+        PDDocument().use { tmp ->
+            val copy = tmp.importPage(doc.getPage(page))
+            // importPage copia el diccionario de la página: el contenido nuevo se escribe aparte y no toca el original.
+            // Sin /Annots: cada anotación apunta a su página (/P) y arrastraría todo el documento al guardar.
+            copy.cosObject.removeItem(COSName.ANNOTS)
+            TextEditing.apply(tmp, copy, edits.sortedBy { it.id })
+            tmp.save(out)
+        }
+    }
+
     /** false si el PDF tiene contraseña de dueño que prohíbe agregar o cambiar anotaciones. */
     val canAnnotate: Boolean get() = synchronized(lock) { doc.currentAccessPermission.canModifyAnnotations() }
 
@@ -265,7 +330,14 @@ internal object AnnotWriter {
         }
     }
 
-    fun apply(doc: PDDocument, added: List<Annot>, removed: Set<SourceRef>) {
+    fun apply(doc: PDDocument, all: List<Annot>, removed: Set<SourceRef>) {
+        val edits = all.filterIsInstance<Annot.TextEdit>()
+        val added = all.filter { it !is Annot.TextEdit }
+        // Primero el texto del PDF (las letras se buscan por su orden en el contenido original).
+        for ((pageIndex, list) in edits.groupBy { it.page }) {
+            if (pageIndex !in 0 until doc.numberOfPages) continue
+            TextEditing.apply(doc, doc.getPage(pageIndex), list.sortedBy { it.id })
+        }
         val pages = (added.map { it.page } + removed.map { it.page }).toSortedSet()
         for (pageIndex in pages) {
             if (pageIndex !in 0 until doc.numberOfPages) continue
@@ -332,6 +404,7 @@ internal object AnnotWriter {
                 isNoZoom = true
                 isNoRotate = true
             }
+            is Annot.TextEdit -> error("El texto del PDF se cambia en el contenido, no como anotación")
         }
         annot.isPrinted = true
         annot.annotationName = UUID.randomUUID().toString()

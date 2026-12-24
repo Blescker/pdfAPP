@@ -89,6 +89,7 @@ object LectorIcons {
     val Underline = icon("Underline", "M7 4v6a5 5 0 0 0 10 0V4M5 20h14")
     val Pen = icon("Pen", "M4 20l4-1 11-11-3-3L5 16z")
     val TextTool = icon("TextTool", "M5 6V4h14v2M12 4v16M9 20h6")
+    val EditText = icon("EditText", "M4 7V5h10v2M9 5v14M7 19h4", "M14 19l1-3 5-5 2 2-5 5z")
     val Note = icon("Note", "M4 4h16v12l-4 4H4z", "M16 20v-4h4")
     val Eraser = icon("Eraser", "M8 20h12M5 15l9-9 5 5-9 9H7z")
     val ChevronLeft = icon("ChevronLeft", "M15 6l-6 6 6 6")

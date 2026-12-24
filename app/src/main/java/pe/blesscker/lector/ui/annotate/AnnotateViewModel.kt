@@ -26,6 +26,8 @@ import pe.blesscker.lector.core.pdf.PdfDoc
 import pe.blesscker.lector.core.pdf.PdfEngine
 import pe.blesscker.lector.core.pdf.pdfbox.AnnotSession
 import pe.blesscker.lector.core.pdf.pdfbox.PdfBoxAnnotations
+import pe.blesscker.lector.core.pdf.pdfbox.RunPick
+import pe.blesscker.lector.core.pdf.pdfbox.TextRun
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -53,7 +55,14 @@ data class AnnotateUi(
     val canRedo: Boolean = false,
     val hasChanges: Boolean = false,
     val saving: Boolean = false,
+    /** Texto del PDF que se está cambiando con la herramienta Editar (abre el diálogo). */
+    val textDraft: TextEditDraft? = null,
+    /** Aviso corto (por ejemplo, que se usó una fuente parecida). */
+    val notice: String? = null,
 )
+
+/** Un renglón del PDF a punto de cambiarse: nuevo ([run]) o uno ya cambiado ([old]). */
+data class TextEditDraft(val run: TextRun?, val old: Annot.TextEdit?, val text: String, val fontLabel: String, val sizePt: Float)
 
 sealed interface SaveResult {
     data object Overwritten : SaveResult
@@ -80,6 +89,12 @@ class AnnotateViewModel(
     private var viewportPx = 1080
     private var pageJob: Job? = null
     private var startJob: Job? = null
+    private var previewJob: Job? = null
+    /** La página tal como viene en el PDF; la que se muestra puede llevar el texto cambiado. */
+    private var baseBitmap: Bitmap? = null
+    private var basePage = -1
+    /** Ediciones de texto con las que se dibujó la página que se ve. */
+    private var shownEdits: List<Long> = emptyList()
 
     /** Abre la pantalla en [page]. Si ya estaba abierta (por ejemplo tras girar), la deja como está. */
     fun start(page: Int, password: String?) {
@@ -148,9 +163,11 @@ class AnnotateViewModel(
                 }
                 g to s.glyphs(page)
             }
-            val old = _ui.value.page
-            val sameBitmap = old?.index == page && old.bitmap != null && old.bitmap.width >= targetWidth(g)
-            val bmp = if (sameBitmap) old!!.bitmap else runCatching { r.renderThumbnail(page, targetWidth(g)) }.getOrNull()
+            val base = baseBitmap
+            val sameBitmap = basePage == page && base != null && base.width >= targetWidth(g)
+            val bmp = if (sameBitmap) base else runCatching { r.renderThumbnail(page, targetWidth(g)) }.getOrNull()
+            previewJob?.cancel()
+            baseBitmap = bmp; basePage = page; shownEdits = emptyList()
             _ui.update { it.copy(loading = false, page = AnnotPageState(page, g, glyphs, bmp)) }
             refresh()
         }
@@ -240,6 +257,112 @@ class AnnotateViewModel(
         refresh()
     }
 
+    // ---------- Editar el texto del PDF ----------
+
+    /** Toque con la herramienta Editar en [at]; [hit] es un cambio ya hecho en ese sitio. */
+    fun pickText(at: Pt, hit: Annot.TextEdit?) {
+        if (hit != null) { openDraft(hit); return }
+        val s = session ?: return
+        val page = current()
+        viewModelScope.launch {
+            when (val r = withContext(Dispatchers.IO) { s.pickRun(page, at.x, at.y) }) {
+                is RunPick.Refused -> _ui.update { it.copy(notice = r.message) }
+                is RunPick.Found -> {
+                    // Si ese renglón ya se cambió, se edita el cambio en vez de crear otro encima.
+                    val same = history.annotations.filterIsInstance<Annot.TextEdit>()
+                        .lastOrNull { it.page == page && it.targets.any(r.run.targets::contains) }
+                    if (same != null) openDraft(same)
+                    else _ui.update { it.copy(textDraft = TextEditDraft(r.run, null, r.run.text, r.run.fontLabel, r.run.sizePt)) }
+                }
+            }
+        }
+    }
+
+    private fun openDraft(e: Annot.TextEdit) =
+        _ui.update { it.copy(textDraft = TextEditDraft(null, e, e.text, e.fontLabel, e.sizePt)) }
+
+    fun cancelTextEdit() = _ui.update { it.copy(textDraft = null) }
+    fun clearNotice() = _ui.update { it.copy(notice = null) }
+
+    fun confirmTextEdit(text: String) {
+        val d = _ui.value.textDraft ?: return
+        _ui.update { it.copy(textDraft = null) }
+        val t = text.trimEnd().take(AnnotStyle.MAX_TEXT)
+        val edit = when {
+            d.old != null -> {
+                if (t == d.old.text) return
+                d.old.copy(id = history.newId(), text = t).also { history.replace(d.old, it) }
+            }
+            d.run != null -> {
+                if (t == d.run.text) return
+                Annot.TextEdit(
+                    id = history.newId(), page = current(), color = d.run.color, box = d.run.box, text = t,
+                    original = d.run.text, targets = d.run.targets, background = background(d.run.box),
+                    fontLabel = d.run.fontLabel, sizePt = d.run.sizePt,
+                ).also { history.add(it) }
+            }
+            else -> return
+        }
+        refresh()
+        val s = session ?: return
+        if (t.isBlank()) return
+        viewModelScope.launch {
+            val (same, alt) = withContext(Dispatchers.IO) {
+                val first = edit.targets.first()
+                s.sameFont(edit.page, first, t) to s.similarFontLabel(edit.page, first)
+            }
+            if (!same) {
+                _ui.update {
+                    it.copy(notice = "La fuente «${edit.fontLabel}» de este PDF no trae todas esas letras: se escribió con $alt, la más parecida.")
+                }
+            }
+        }
+    }
+
+    /** Color del papel junto al renglón (por si alguna letra no se puede quitar y hay que taparla). */
+    private fun background(box: PtRect): Int {
+        val bmp = baseBitmap ?: return -1
+        val g = _ui.value.page?.geometry ?: return -1
+        val sx = bmp.width / g.displayWidth.coerceAtLeast(1f)
+        val sy = bmp.height / g.displayHeight.coerceAtLeast(1f)
+        val samples = listOf(
+            Pt(box.left - 2f, box.centerY), Pt(box.right + 2f, box.centerY),
+            Pt((box.left + box.right) / 2f, box.top - 1.5f), Pt((box.left + box.right) / 2f, box.bottom + 1.5f),
+        ).mapNotNull { p ->
+            val x = (p.x * sx).roundToInt(); val y = (p.y * sy).roundToInt()
+            if (x in 0 until bmp.width && y in 0 until bmp.height) bmp.getPixel(x, y) else null
+        }
+        // El más claro: lo normal es texto oscuro sobre fondo claro.
+        return samples.maxByOrNull { ((it shr 16) and 0xFF) + ((it shr 8) and 0xFF) + (it and 0xFF) } ?: -1
+    }
+
+    /** Vuelve a dibujar la página si cambiaron sus ediciones de texto. */
+    private fun updatePreview() {
+        val st = _ui.value.page ?: return
+        val s = session ?: return
+        val page = st.index
+        if (basePage != page) return
+        val edits = history.annotations.filterIsInstance<Annot.TextEdit>().filter { it.page == page }
+        val key = edits.map { it.id }
+        if (key == shownEdits) return
+        shownEdits = key
+        previewJob?.cancel()
+        val base = baseBitmap
+        if (edits.isEmpty()) {
+            _ui.update { u -> if (u.page?.index == page) u.copy(page = u.page.copy(bitmap = base)) else u }
+            return
+        }
+        val width = base?.width ?: targetWidth(st.geometry)
+        previewJob = viewModelScope.launch {
+            val bmp = runCatching { pdfbox.renderEdited(s, page, edits, width) }.getOrNull()
+            if (bmp == null) {
+                _ui.update { it.copy(notice = "No se pudo mostrar el cambio, pero se guardará igual.") }
+                return@launch
+            }
+            _ui.update { u -> if (u.page?.index == page) u.copy(page = u.page.copy(bitmap = bmp)) else u }
+        }
+    }
+
     private fun refresh() {
         val all = history.annotations
         _ui.update { u ->
@@ -250,6 +373,7 @@ class AnnotateViewModel(
                 hasChanges = history.hasChanges,
             )
         }
+        updatePreview()
     }
 
     /** Guarda en un archivo nuevo. */
