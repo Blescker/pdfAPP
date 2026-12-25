@@ -8,7 +8,7 @@
 
 ## English
 
-A clean PDF reader and editor for Android. **Free, no ads, no tracking, no account and no internet.**
+A clean PDF reader and editor for Android. **Free and open source (MIT), no ads, no tracking, no account and no internet.**
 The app does not even have the internet permission: your files never leave your phone.
 
 **Features**
@@ -27,7 +27,7 @@ The app does not even have the internet permission: your files never leave your 
 
 ## Español
 
-Un lector y editor de PDF limpio para Android. **Gratis, sin anuncios, sin rastreo, sin cuenta y sin internet.**
+Un lector y editor de PDF limpio para Android. **Gratis y de código abierto (MIT), sin anuncios, sin rastreo, sin cuenta y sin internet.**
 La app ni siquiera tiene el permiso de internet: tus archivos nunca salen del teléfono.
 
 **Funciones**
@@ -45,3 +45,5 @@ La app ni siquiera tiene el permiso de internet: tus archivos nunca salen del te
 ---
 
 Kotlin · Jetpack Compose · [Jetpack PDF](https://developer.android.com/jetpack/androidx/releases/pdf) · [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0)
+
+**License / Licencia:** [MIT](LICENSE). Use it, copy it, change it, share it. / Úsalo, cópialo, cámbialo y compártelo.
